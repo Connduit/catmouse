@@ -20,7 +20,7 @@ on Linux or in Windows PowerShell:
 cmake -P build-all.cmake
 ```
 
-The script builds the Debug game in `build/debug`, the standalone lab in
+The script builds the Debug game in `build/debug`, the ArenaTest GUI and standalone lab in
 `build/security-lab`, and the Release game in `build/release`. It stops at the first configure or build failure. Run tests separately using the commands below.
 Set `CMAKE_BUILD_PARALLEL_LEVEL` to limit build jobs if needed.
 
@@ -36,7 +36,9 @@ cmake -P build-all.cmake -- --help
 | --- | --- |
 | `debug` | Debug game |
 | `release` | Release game |
-| `security-lab` | Standalone simulation lab (`standalone-lab` is an alias) |
+| `arena-test` | ArenaTest GUI only |
+| `standalone-lab` | Headless simulation lab only |
+| `security-lab` | ArenaTest GUI and standalone simulation lab |
 
 ### Linux
 
@@ -103,7 +105,7 @@ scenario hotkeys, or overlay. The lab has no graphics dependency and does not co
 to a running game.
 
 ```sh
-cmake -S dev -B build/security-lab -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake -S dev -B build/security-lab -DCMAKE_BUILD_TYPE=Debug -DARENALAB_BUILD_ARENATEST=OFF -DBUILD_TESTING=ON
 cmake --build build/security-lab --config Debug --parallel
 ctest --test-dir build/security-lab -C Debug --output-on-failure
 ./build/security-lab/ArenaLabSecurityLab --infinite-health --infinite-ammo
@@ -115,6 +117,27 @@ a baseline run. Infinite health restores a living player to full health. Infinit
 refills the magazine and clears any reload timer while preserving normal firing logic.
 The console displays the active scenarios and final state. Each overwrite logs the field,
 original and modified values, and a Unix timestamp in milliseconds to standard error.
+
+## ArenaTest GUI
+
+Run `cmake -P build-all.cmake -- debug arena-test` to build the game and GUI.
+Open `build/security-lab/ArenaTest` on Linux or
+`build/security-lab/Debug/ArenaTest.exe` with Visual Studio.
+
+- **Simulation:** Click **Start simulation**, then toggle **Infinite health** and
+  **Infinite ammunition** independently. The built-in scenario takes fire and
+  shoots continuously. The values shown are from ArenaTest's own simulation.
+  Stopping the session resets both toggles.
+- **Debugger:** The two rows identify live checks that require an external
+  debugger and display them as manual. ArenaTest does not attach to the game,
+  read its state, or report a debugger result.
+
+For a read-only live baseline, launch the Debug ArenaLab executable from Visual
+Studio and use function breakpoints on `arena::Vitality::damage` and
+`arena::Weapon::update`. Let a bot hit you and fire a shot, then inspect the
+health and magazine values as the normal game code updates them. The Debug and
+Release binaries can also be checked using the HUD procedure below. Live state
+modification is unverified.
 
 ## Gameplay baseline verification
 
