@@ -3,18 +3,17 @@ cmake_minimum_required(VERSION 3.24)
 set(usage [=[
 Usage: cmake -P build-all.cmake [-- COMPONENT ...]
 
-  live-game       Debug ArenaLab with the live-test connection
+  debug           Debug ArenaLab
   release         Release ArenaLab
-  arena-test      Live-game testing tool only
-  standalone-lab  Standalone simulation lab only
-  security-lab    Both development tools
+  security-lab    Standalone simulation lab
+  standalone-lab  Alias for security-lab
   --help          Show this help
 
 Without components, build all executables.
 ]=])
 
-set(default_components live-game security-lab release)
-set(valid_components ${default_components} arena-test standalone-lab)
+set(default_components debug security-lab release)
+set(valid_components ${default_components} standalone-lab)
 set(components)
 set(read_components FALSE)
 math(EXPR last_argument "${CMAKE_ARGC} - 1")
@@ -28,6 +27,9 @@ foreach(index RANGE 1 ${last_argument})
         if(NOT argument IN_LIST valid_components)
             message(FATAL_ERROR "Unknown component '${argument}'.\n${usage}")
         endif()
+        if(argument STREQUAL "standalone-lab")
+            set(argument security-lab)
+        endif()
         list(APPEND components "${argument}")
     elseif(argument STREQUAL "--")
         set(read_components TRUE)
@@ -37,9 +39,6 @@ if(NOT components)
     set(components ${default_components})
 endif()
 list(REMOVE_DUPLICATES components)
-if("security-lab" IN_LIST components)
-    list(REMOVE_ITEM components arena-test standalone-lab)
-endif()
 
 set(repo "${CMAKE_CURRENT_LIST_DIR}")
 if("$ENV{CMAKE_BUILD_PARALLEL_LEVEL}" STREQUAL "")
@@ -47,7 +46,7 @@ if("$ENV{CMAKE_BUILD_PARALLEL_LEVEL}" STREQUAL "")
 endif()
 
 function(build_component component directory source config)
-    cmake_parse_arguments(PARSE_ARGV 4 settings "" "" "TARGETS;OPTIONS")
+    cmake_parse_arguments(PARSE_ARGV 4 settings "" "" "OPTIONS")
     set(output "${repo}/build/${directory}")
     message(STATUS "Building ${component} (${config})")
 
@@ -56,30 +55,18 @@ function(build_component component directory source config)
             "-DCMAKE_BUILD_TYPE=${config}" -DBUILD_TESTING=OFF ${settings_OPTIONS}
         COMMAND_ERROR_IS_FATAL ANY
     )
-    if(settings_TARGETS)
-        set(target_args --target ${settings_TARGETS})
-    endif()
     execute_process(
-        COMMAND "${CMAKE_COMMAND}" --build "${output}" --config "${config}" ${target_args}
+        COMMAND "${CMAKE_COMMAND}" --build "${output}" --config "${config}"
         COMMAND_ERROR_IS_FATAL ANY
     )
 endfunction()
 
 foreach(component IN LISTS components)
-    if(component STREQUAL "live-game")
-        build_component(live-game live-game . Debug
-            OPTIONS -DARENALAB_BUILD_GAME=ON -DARENALAB_LIVE_TEST=ON)
+    if(component STREQUAL "debug")
+        build_component(debug debug . Debug OPTIONS -DARENALAB_BUILD_GAME=ON)
     elseif(component STREQUAL "release")
-        build_component(release release . Release
-            OPTIONS -DARENALAB_BUILD_GAME=ON -DARENALAB_LIVE_TEST=OFF)
+        build_component(release release . Release OPTIONS -DARENALAB_BUILD_GAME=ON)
     elseif(component STREQUAL "security-lab")
-        build_component(security-lab security-lab dev Debug OPTIONS -DARENALAB_BUILD_ARENATEST=ON)
-    elseif(component STREQUAL "arena-test")
-        build_component(arena-test security-lab dev Debug TARGETS ArenaTest
-            OPTIONS -DARENALAB_BUILD_ARENATEST=ON)
-    elseif(component STREQUAL "standalone-lab")
-        build_component(standalone-lab security-lab dev Debug
-            TARGETS ArenaLabSecurityLab
-            OPTIONS -DARENALAB_BUILD_ARENATEST=OFF)
+        build_component(security-lab security-lab dev Debug)
     endif()
 endforeach()
