@@ -35,12 +35,25 @@ as the configuration directory:
 ```text
 build/
 └── Debug/ or Release/
-    ├── bin/           # applications and MSVC linker PDBs when generated
+    ├── bin/           # applications, Windows runtime DLLs, and linker PDBs
     │   └── assets/     # bundled font and license
-    ├── lib/           # compiled libraries
+    ├── lib/           # static and import libraries
     ├── tests/         # test executables when BUILD_TESTING is enabled
-    └── intermediate/ # CMake cache, generated project files, and object files
+    └── intermediate/ # CMake cache, projects, objects, and fetched dependencies
 ```
+
+### Clean or reconfigure
+
+Remove a configuration's compiled outputs with CMake's clean target:
+
+```sh
+cmake --build --preset debug --target clean
+cmake --build --preset release --target clean
+```
+
+This keeps the CMake cache and downloaded dependencies. To reset a configuration's
+cache, use `cmake --preset debug --fresh` or `cmake --preset release --fresh`, then
+build and test again.
 
 ### Individual components
 

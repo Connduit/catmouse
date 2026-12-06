@@ -3,10 +3,12 @@ target_include_directories(arena_security_harness PUBLIC "${CMAKE_CURRENT_SOURCE
 target_link_libraries(arena_security_harness PUBLIC arena_lab_sim)
 
 add_executable(ArenaLabSecurityLab main.cpp)
+arena_stage_runtime(ArenaLabSecurityLab)
 target_link_libraries(ArenaLabSecurityLab PRIVATE arena_security_harness)
 
 if(ARENALAB_BUILD_ARENACHEAT)
     add_executable(ArenaCheat arena_cheat.cpp arena_cheat_session.cpp arena_lab_monitor.cpp)
+    arena_stage_runtime(ArenaCheat)
     target_link_libraries(ArenaCheat PRIVATE arena_security_harness raylib)
     if(MSVC)
         target_link_options(ArenaCheat PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
