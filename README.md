@@ -105,7 +105,7 @@ Launch from the repository root using the paths for your build.
 | Release ArenaCheat | `./build/Release/bin/ArenaCheat` | `.\build\Release\bin\ArenaCheat.exe` |
 
 ArenaLab runs on its own. In ArenaCheat, choose **Simulation** to try the
-isolated scenarios or **Live game** to see whether ArenaLab is running.
+isolated scenarios or **Live game** to read live state from a running ArenaLab.
 
 ## Controls
 
@@ -124,14 +124,13 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 ## Repository layout
 
 - `apps/ArenaLab` owns the input, rendering, and game loop.
-- `apps/ArenaCheat` owns the GUI, process monitor, standalone lab, and test harness.
-- `libs/simulation` owns the game rules. The game and development tools compile
-  the same sources into separate targets. The harness access is enabled only on
+- `apps/ArenaCheat` owns the GUI, process monitor, standalone lab, and cross-process memory reader.
+- `libs/simulation` owns the game rules and the live-state anchor. The game and development tools compile
+  the same sources into separate targets. The harness and memory reader access is enabled only on
   the development variant.
 - `libs/common` contains the geometry and vector types shared by the simulation
   and its consumers.
-- `tests` contains component-specific regression suites. `assets`, `cmake`, and
-  `docs` contain shared resources, build support, and documentation.
+- `tests` contains component-specific regression suites. `assets`, `cmake`, and `docs` contain shared resources, build support, and documentation.
 
 ## Implementation
 
@@ -139,8 +138,9 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 - `player.*` handles aim, movement, gravity, and axis-separated collision against arena boxes.
 - `weapon.*` handles shot timing, ammunition, and reloads. `entity.*` handles bot patrols, health, and respawn timers.
 - `input.*` buffers raylib input between simulation ticks. `render.*` reads simulation state to draw the arena, camera view, and HUD. `main.cpp` drives both loops.
+- `introspect.hpp` defines the live-state anchor ArenaLab publishes at startup. The anchor holds a magic signature, a version field, and the in-process address of the live `Simulation`.
 
-The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later. Phase 1 has no networking, anti-cheat detection, or external tooling.
+The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later. Phase 1 has no networking, anti-cheat detection, or external tooling beyond the read-only memory introspection described below.
 
 ## Standalone development security lab
 
@@ -170,18 +170,51 @@ Open `build/Debug/bin/ArenaCheat` on Linux or
   **Infinite ammunition** independently. The built-in scenario takes fire and
   shoots continuously. The values shown are from ArenaCheat's own simulation.
   Stopping the session resets both toggles.
-- **Live game:** Reports whether the ArenaLab executable is running and shows its PID.
-  Detection recognizes ArenaLab built under the standard `build/Debug` and `build/Release` output trees or located next to ArenaCheat. Close the game to see
-  detection clear. This check uses operating-system process metadata only.
-- **Live testing:** Both live controls are unavailable. ArenaLab has no supported
-  live state control interface, and the monitor has no access to game state or
-  process memory. Simulation results apply only to the isolated simulation.
+- **Live game:** Reports whether the ArenaLab executable is running, shows its PID,
+  and reads live state from ArenaLab's process memory. Detection recognizes
+  ArenaLab built under the standard `build/Debug` and `build/Release` output
+  trees or located next to ArenaCheat. When the live memory read succeeds, the
+  panels show the player's current health, ammunition, position, view angles,
+  alive bot count, and hit indicator. Close the game to see detection clear.
+  See [Memory introspection](#memory-introspection) for details and limitations.
+- **Live testing:** Live write controls remain unavailable. ArenaLab has no
+  supported live state control interface, so the **Infinite health** and
+  **Infinite ammunition** toggles read as `N/A` in live mode. Live memory reads
+  are read-only; ArenaCheat never writes to ArenaLab's process memory.
 
-ArenaCheat appends detection transitions and simulation changes to `ArenaCheat.log`
-beside the executable when the directory is writable. A process detection result
-confirms executable identity and presence, with no implication that a gameplay
-experiment ran. On Linux, detection requires readable executable links in `/proc`.
-On Windows, the process must permit a limited executable-path query.
+ArenaCheat appends detection transitions, simulation changes, and memory read
+status transitions to `ArenaCheat.log` beside the executable when the directory
+is writable. A process detection result confirms executable identity and
+presence, with no implication that a gameplay experiment ran. On Linux,
+detection requires readable executable links in `/proc`. On Windows, the
+process must permit a limited executable-path query.
+
+## Memory introspection
+
+ArenaLab publishes an `ArenaLabStateAnchor` global at startup. The anchor
+contains a 16-byte magic signature, a version field, and the in-process address
+of the live `Simulation` object. ArenaCheat scans the ArenaLab executable module
+for the magic, reads the anchor, then reads the `Simulation` fields by offset.
+Field offsets are computed locally from the same `arena_sim` / `arena_lab_sim`
+sources ArenaLab links, so the layouts match across the two binaries by
+construction.
+
+The read is **read-only**. ArenaCheat does not write to ArenaLab's process
+memory. Live write controls (`Infinite health`, `Infinite ammunition`) remain
+unavailable in live mode.
+
+Limitations:
+
+- Both binaries must be built from the same source tree and compiled with the
+  same compiler, standard, and architecture, or the offset layout may diverge.
+  ArenaCheat does not currently detect layout mismatches.
+- Cross-process reads require operating-system permission. On Linux, ArenaCheat
+  must be allowed to read `/proc/<pid>/mem` (same user, `CAP_SYS_PTRACE`, or
+  `kernel.yama.ptrace_scope` ≤ 1). On Windows, ArenaCheat must be able to open
+  ArenaLab with `PROCESS_VM_READ` (same user, or administrator).
+- ArenaCheat reports read failures as `Memory read failed`, `Live anchor not
+  found`, or `Simulation not yet published` so the GUI can distinguish them
+  from a clean process exit.
 
 ## Gameplay baseline verification
 
@@ -195,5 +228,6 @@ rounds falling when the player fires.
 | Linux Debug and Release gameplay | Both launched under Xvfb, accepted movement and firing, showed 52 health and 8 magazine rounds with 60 in reserve, and exited cleanly. |
 | Automated Linux gameplay regressions | Passed in Debug and Release. |
 | Standalone infinite health and ammunition regressions | Both scenarios passed in the isolated simulation. |
+| Live external memory read | Verified via self-process introspection test in Debug. Reads the anchor and `Simulation` fields by offset without writing. |
 | Live external memory modification | Unverified for both scenarios and build configurations. |
 | Native Windows gameplay | Unverified. |

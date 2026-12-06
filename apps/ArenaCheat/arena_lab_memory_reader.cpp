@@ -1,0 +1,315 @@
+#include "arena_lab_memory_reader.hpp"
+
+#include "simulation.hpp"
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <psapi.h>
+#else
+#include <fcntl.h>
+#include <unistd.h>
+#endif
+
+#include <algorithm>
+#include <array>
+#include <cstring>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace arena {
+namespace {
+
+#ifdef _WIN32
+using PlatformHandle = HANDLE;
+constexpr PlatformHandle kInvalidHandle = nullptr;
+#else
+using PlatformHandle = int;
+constexpr PlatformHandle kInvalidHandle = -1;
+#endif
+
+struct ModuleRange {
+    std::uintptr_t start{};
+    std::uintptr_t end{};
+};
+
+#ifdef _WIN32
+bool readMemory(HANDLE process, std::uintptr_t remoteAddress, void* dest, std::size_t size) {
+    if (size == 0) return true;
+    SIZE_T done = 0;
+    return ReadProcessMemory(process, reinterpret_cast<LPCVOID>(remoteAddress),
+                             dest, size, &done) &&
+           done == size;
+}
+
+std::vector<ModuleRange> moduleRanges(HANDLE process,
+                                      const std::filesystem::path& expected) {
+    std::vector<HMODULE> modules(1024);
+    DWORD needed = 0;
+    std::vector<ModuleRange> ranges;
+    if (!EnumProcessModules(process, modules.data(),
+                            static_cast<DWORD>(sizeof(HMODULE) * modules.size()),
+                            &needed)) {
+        return ranges;
+    }
+    const std::size_t count =
+        std::min(modules.size(), static_cast<std::size_t>(needed) / sizeof(HMODULE));
+    for (std::size_t i = 0; i < count; ++i) {
+        wchar_t path[32768] = {};
+        const DWORD length = GetModuleFileNameExW(process, modules[i], path, 32768);
+        if (length == 0) continue;
+        std::error_code ec;
+        if (!std::filesystem::equivalent(std::filesystem::path(path), expected, ec)) continue;
+        MODULEINFO info{};
+        if (GetModuleInformation(process, modules[i], &info, sizeof(info))) {
+            const auto base = reinterpret_cast<std::uintptr_t>(info.lpBaseOfDll);
+            ranges.push_back({base, base + info.SizeOfImage});
+        }
+    }
+    return ranges;
+}
+#else
+bool readMemory(int memFd, std::uintptr_t remoteAddress, void* dest, std::size_t size) {
+    if (size == 0) return true;
+    ssize_t got = ::pread(memFd, dest, size, static_cast<off_t>(remoteAddress));
+    return got == static_cast<ssize_t>(size);
+}
+
+std::vector<ModuleRange> moduleRanges(std::uint32_t pid,
+                                      const std::filesystem::path& expected) {
+    std::vector<ModuleRange> ranges;
+    std::ifstream maps("/proc/" + std::to_string(pid) + "/maps");
+    std::string line;
+    while (std::getline(maps, line)) {
+        // Format: start-end perms offset dev inode pathname
+        const auto dash = line.find('-');
+        if (dash == std::string::npos) continue;
+        const auto space = line.find(' ', dash);
+        if (space == std::string::npos) continue;
+        std::uintptr_t start{}, end{};
+        try {
+            start = std::stoull(line.substr(0, dash), nullptr, 16);
+            end = std::stoull(line.substr(dash + 1, space - dash - 1), nullptr, 16);
+        } catch (...) {
+            continue;
+        }
+        // Only scan readable segments.
+        if (space + 1 >= line.size() || line[space + 1] != 'r') continue;
+        const auto pathStart = line.find_first_of("/\\", space);
+        if (pathStart == std::string::npos) continue;
+        std::error_code ec;
+        if (!std::filesystem::equivalent(std::filesystem::path(line.substr(pathStart)),
+                                         expected, ec)) {
+            continue;
+        }
+        ranges.push_back({start, end});
+    }
+    return ranges;
+}
+#endif
+
+struct SimulationOffsets {
+    std::size_t player;
+    std::size_t weapon;
+    std::size_t bots;
+    std::size_t hitIndicator;
+};
+
+// Compute field offsets by laying out a Simulation locally. The layout matches
+// ArenaLab's image because both programs compile the same simulation sources
+// (arena_sim / arena_lab_sim) under the same compiler, standard, and ABI.
+SimulationOffsets computeSimulationOffsets() {
+    Simulation sim;
+    SimulationOffsets offsets;
+    offsets.player = reinterpret_cast<std::uintptr_t>(&sim.player_) -
+                     reinterpret_cast<std::uintptr_t>(&sim);
+    offsets.weapon = reinterpret_cast<std::uintptr_t>(&sim.weapon_) -
+                     reinterpret_cast<std::uintptr_t>(&sim);
+    offsets.bots = reinterpret_cast<std::uintptr_t>(&sim.bots_) -
+                   reinterpret_cast<std::uintptr_t>(&sim);
+    offsets.hitIndicator = reinterpret_cast<std::uintptr_t>(&sim.hitIndicator_) -
+                           reinterpret_cast<std::uintptr_t>(&sim);
+    return offsets;
+}
+
+} // namespace
+
+struct ArenaLabMemoryReader::Impl {
+    PlatformHandle handle{kInvalidHandle};
+    std::uint32_t pid{};
+    std::filesystem::path executablePath;
+    std::uintptr_t anchorAddress{};
+    SimulationOffsets offsets{};
+    bool offsetsReady{};
+};
+
+ArenaLabMemoryReader::ArenaLabMemoryReader() : impl_(std::make_unique<Impl>()) {}
+ArenaLabMemoryReader::~ArenaLabMemoryReader() { detach(); }
+
+bool ArenaLabMemoryReader::attach(std::uint32_t pid,
+                                  const std::filesystem::path& executablePath) {
+    detach();
+    if (pid == 0) return false;
+    impl_->pid = pid;
+    impl_->executablePath = executablePath;
+#ifdef _WIN32
+    impl_->handle = OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, FALSE, pid);
+    if (!impl_->handle) {
+        impl_->pid = 0;
+        return false;
+    }
+#else
+    const std::string path = "/proc/" + std::to_string(pid) + "/mem";
+    impl_->handle = ::open(path.c_str(), O_RDONLY);
+    if (impl_->handle < 0) {
+        impl_->handle = kInvalidHandle;
+        impl_->pid = 0;
+        return false;
+    }
+#endif
+    return true;
+}
+
+void ArenaLabMemoryReader::detach() {
+#ifdef _WIN32
+    if (impl_->handle && impl_->handle != kInvalidHandle) {
+        CloseHandle(impl_->handle);
+    }
+#else
+    if (impl_->handle != kInvalidHandle) {
+        ::close(impl_->handle);
+    }
+#endif
+    impl_->handle = kInvalidHandle;
+    impl_->pid = 0;
+    impl_->executablePath.clear();
+    impl_->anchorAddress = 0;
+    impl_->offsetsReady = false;
+}
+
+bool ArenaLabMemoryReader::attached() const {
+    return impl_->handle != kInvalidHandle && impl_->pid != 0;
+}
+
+MemoryReadResult ArenaLabMemoryReader::refresh() {
+    MemoryReadResult result;
+    if (!attached()) {
+        result.status = MemoryReadStatus::notAttached;
+        return result;
+    }
+#ifdef _WIN32
+    const auto ranges = moduleRanges(impl_->handle, impl_->executablePath);
+    auto readAt = [&](std::uintptr_t remoteAddress, void* dest, std::size_t size) {
+        return readMemory(impl_->handle, remoteAddress, dest, size);
+    };
+#else
+    const auto ranges = moduleRanges(impl_->pid, impl_->executablePath);
+    auto readAt = [&](std::uintptr_t remoteAddress, void* dest, std::size_t size) {
+        return readMemory(impl_->handle, remoteAddress, dest, size);
+    };
+#endif
+
+    if (!impl_->offsetsReady) {
+        impl_->offsets = computeSimulationOffsets();
+        impl_->offsetsReady = true;
+    }
+
+    // Locate the anchor by scanning the module's readable segments for the
+    // magic bytes. The anchor is a writable global, so it lives in a readable
+    // segment. Verify the version field so coincidental copies of the magic
+    // constant in read-only data are skipped.
+    if (impl_->anchorAddress == 0) {
+        constexpr std::size_t scanChunk = 8192;
+        constexpr std::size_t magicSize = sizeof(arenaLabStateMagic);
+        std::vector<unsigned char> buffer(scanChunk);
+        for (const auto& range : ranges) {
+            for (std::uintptr_t addr = range.start; addr + magicSize <= range.end;
+                 addr += scanChunk - magicSize + 1) {
+                const std::size_t chunk =
+                    std::min(scanChunk, static_cast<std::size_t>(range.end - addr));
+                if (!readAt(addr, buffer.data(), chunk)) break;
+                for (std::size_t i = 0; i + magicSize <= chunk; ++i) {
+                    if (std::memcmp(buffer.data() + i, arenaLabStateMagic, magicSize) != 0) {
+                        continue;
+                    }
+                    ArenaLabStateAnchor probe{};
+                    const std::uintptr_t candidate = addr + i;
+                    if (readAt(candidate, &probe, sizeof(probe)) &&
+                        probe.versionField == arenaLabStateVersion) {
+                        impl_->anchorAddress = candidate;
+                        break;
+                    }
+                }
+                if (impl_->anchorAddress != 0) break;
+            }
+            if (impl_->anchorAddress != 0) break;
+        }
+    }
+
+    if (impl_->anchorAddress == 0) {
+        result.status = MemoryReadStatus::anchorMissing;
+        return result;
+    }
+
+    ArenaLabStateAnchor anchor{};
+    if (!readAt(impl_->anchorAddress, &anchor, sizeof(anchor))) {
+        result.status = MemoryReadStatus::readFailed;
+        return result;
+    }
+    if (anchor.simulationAddress == 0) {
+        result.status = MemoryReadStatus::simulationUnbound;
+        return result;
+    }
+    if (anchor.versionField != arenaLabStateVersion) {
+        result.status = MemoryReadStatus::readFailed;
+        return result;
+    }
+
+    const std::uintptr_t simBase = anchor.simulationAddress;
+    const auto& off = impl_->offsets;
+
+    Player player{};
+    if (!readAt(simBase + off.player, &player, sizeof(player))) {
+        result.status = MemoryReadStatus::readFailed;
+        return result;
+    }
+    Weapon weapon{};
+    if (!readAt(simBase + off.weapon, &weapon, sizeof(weapon))) {
+        result.status = MemoryReadStatus::readFailed;
+        return result;
+    }
+    std::array<Bot, 4> bots{};
+    if (!readAt(simBase + off.bots, bots.data(), sizeof(bots))) {
+        result.status = MemoryReadStatus::readFailed;
+        return result;
+    }
+    float hitIndicator = 0;
+    if (!readAt(simBase + off.hitIndicator, &hitIndicator, sizeof(hitIndicator))) {
+        result.status = MemoryReadStatus::readFailed;
+        return result;
+    }
+
+    ArenaLabSnapshot& s = result.snapshot;
+    s.playerHealth = player.life.health;
+    s.playerAlive = player.life.alive();
+    s.playerRespawnTime = player.life.respawnTime;
+    s.playerPosition = player.position;
+    s.playerVelocity = player.velocity;
+    s.playerYaw = player.yaw;
+    s.playerPitch = player.pitch;
+    s.weaponRounds = weapon.rounds;
+    s.weaponReserve = weapon.reserve;
+    s.weaponCooldown = weapon.cooldown;
+    s.weaponReloadTime = weapon.reloadTime;
+    s.botsTotal = static_cast<int>(bots.size());
+    s.botsAlive = static_cast<int>(
+        std::count_if(bots.begin(), bots.end(),
+                      [](const Bot& bot) { return bot.life.alive(); }));
+    s.hitIndicator = hitIndicator;
+
+    result.status = MemoryReadStatus::ok;
+    return result;
+}
+
+} // namespace arena

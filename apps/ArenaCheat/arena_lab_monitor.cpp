@@ -33,6 +33,17 @@ const char* describe(TargetStatus status) {
     return "unknown";
 }
 
+const char* describe(MemoryReadStatus status) {
+    switch (status) {
+    case MemoryReadStatus::ok: return "ok";
+    case MemoryReadStatus::notAttached: return "not-attached";
+    case MemoryReadStatus::anchorMissing: return "anchor-missing";
+    case MemoryReadStatus::simulationUnbound: return "simulation-unbound";
+    case MemoryReadStatus::readFailed: return "read-failed";
+    }
+    return "unknown";
+}
+
 } // namespace
 
 ArenaLabMonitor::ArenaLabMonitor(fs::path applicationDirectory, std::ostream& log) : log_(log) {
@@ -75,7 +86,7 @@ TargetObservation ArenaLabMonitor::refresh() {
         const auto timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
         log_ << "arena-target unix_ms=" << timestamp.count() << " status=" << describe(result.status);
         if (result.status == TargetStatus::detected) {
-            log_ << " pid=" << result.pid;
+            log_ << " pid=" << result.pid << " memory=" << describe(result.memory.status);
         }
         log_ << std::endl;
         previous_ = result;
@@ -84,9 +95,11 @@ TargetObservation ArenaLabMonitor::refresh() {
     return result;
 }
 
-TargetObservation ArenaLabMonitor::scan() const {
-    // Only query executable identity for detection. Hold no process handle between scans.
+TargetObservation ArenaLabMonitor::scan() {
+    TargetObservation result;
     std::uint32_t found{};
+    fs::path foundPath;
+
 #ifdef _WIN32
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot == INVALID_HANDLE_VALUE) {
@@ -111,8 +124,10 @@ TargetObservation ArenaLabMonitor::scan() const {
         auto length = static_cast<DWORD>(path.size());
         if (QueryFullProcessImageNameW(process.get(), 0, path.data(), &length)) {
             path.resize(length);
-            if (isExpectedExecutable(path) && (found == 0 || entry.th32ProcessID < found)) {
+            const fs::path candidate(path);
+            if (isExpectedExecutable(candidate) && (found == 0 || entry.th32ProcessID < found)) {
                 found = entry.th32ProcessID;
+                foundPath = candidate;
             }
         }
     } while (Process32NextW(snapshot, &entry));
@@ -135,6 +150,7 @@ TargetObservation ArenaLabMonitor::scan() const {
         if (!linkError && path.filename() == executable && isExpectedExecutable(path) &&
             (found == 0 || pid < found)) {
             found = pid;
+            foundPath = path;
         }
     }
     if (error) {
@@ -143,7 +159,32 @@ TargetObservation ArenaLabMonitor::scan() const {
 #else
     return {TargetStatus::scanUnavailable};
 #endif
-    return found ? TargetObservation{TargetStatus::detected, found} : TargetObservation{};
+
+    if (found) {
+        result.status = TargetStatus::detected;
+        result.pid = found;
+        // Re-attach the reader when the process identity changes so the cached
+        // anchor and module ranges stay valid for the new target.
+        if (attachedPid_ != found || attachedExecutable_ != foundPath) {
+            reader_.detach();
+            if (reader_.attach(found, foundPath)) {
+                attachedPid_ = found;
+                attachedExecutable_ = foundPath;
+            } else {
+                attachedPid_ = 0;
+                attachedExecutable_.clear();
+            }
+        }
+        if (reader_.attached()) {
+            result.memory = reader_.refresh();
+        }
+    } else if (attachedPid_ != 0) {
+        reader_.detach();
+        attachedPid_ = 0;
+        attachedExecutable_.clear();
+    }
+
+    return result;
 }
 
 } // namespace arena

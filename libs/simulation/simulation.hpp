@@ -21,6 +21,7 @@ public:
 private:
 #ifdef ARENALAB_SECURITY_HARNESS
     friend class SecurityHarness;
+    friend class ArenaLabMemoryReader;
 #endif
     void firePlayerShot();
     void attackPlayer(Bot& bot);
