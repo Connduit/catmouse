@@ -4,6 +4,7 @@
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #include <windows.h>
 #include <psapi.h>
 #else
@@ -61,7 +62,7 @@ std::vector<ModuleRange> moduleRanges(HANDLE process,
         return ranges;
     }
     const std::size_t count =
-        std::min(modules.size(), static_cast<std::size_t>(needed) / sizeof(HMODULE));
+        (std::min)(modules.size(), static_cast<std::size_t>(needed) / sizeof(HMODULE));
     for (std::size_t i = 0; i < count; ++i) {
         wchar_t path[32768] = {};
         const DWORD length = GetModuleFileNameExW(process, modules[i], path, 32768);
@@ -223,7 +224,7 @@ MemoryReadResult ArenaLabMemoryReader::refresh() {
             for (std::uintptr_t addr = range.start; addr + magicSize <= range.end;
                  addr += scanChunk - magicSize + 1) {
                 const std::size_t chunk =
-                    std::min(scanChunk, static_cast<std::size_t>(range.end - addr));
+                    (std::min)(scanChunk, static_cast<std::size_t>(range.end - addr));
                 if (!readAt(addr, buffer.data(), chunk)) break;
                 for (std::size_t i = 0; i + magicSize <= chunk; ++i) {
                     if (std::memcmp(buffer.data() + i, arenaLabStateMagic, magicSize) != 0) {
