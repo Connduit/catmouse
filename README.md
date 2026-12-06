@@ -11,6 +11,36 @@ sudo apt-get install build-essential cmake git libgl1-mesa-dev libx11-dev \
   libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
 ```
 
+### Build everything or select components
+
+After installing the prerequisites for your platform, run this from the repository root
+on Linux or in Windows PowerShell:
+
+```sh
+cmake -P build-all.cmake
+```
+
+The script builds and tests the live-test Debug game in `build/live-game`,
+ArenaTest and the standalone lab in `build/security-lab`, and the normal Release
+game in `build/release`. It stops at the first failed configure, build, or test.
+Set `CMAKE_BUILD_PARALLEL_LEVEL` to limit build jobs if needed.
+
+Pass component names after `--` to build only what you need. For example:
+
+```sh
+cmake -P build-all.cmake -- arena-test
+cmake -P build-all.cmake -- live-game release
+cmake -P build-all.cmake -- --help
+```
+
+| Component | What it builds and tests |
+| --- | --- |
+| `live-game` | Debug game with live testing enabled and gameplay tests |
+| `release` | Release game and gameplay tests |
+| `arena-test` | ArenaTest only |
+| `standalone-lab` | Standalone simulation lab and both lab tests |
+| `security-lab` | ArenaTest, standalone simulation lab, and both lab tests |
+
 ### Linux
 
 ```sh
