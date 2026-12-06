@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.24)
+project(ArenaLab LANGUAGES C CXX)
+
+option(ARENALAB_BUILD_GAME "Build the raylib client" ON)
+include(CTest)
+
+add_library(arena_sim src/entity.cpp src/player.cpp src/weapon.cpp src/simulation.cpp)
+target_include_directories(arena_sim PUBLIC src)
+target_compile_features(arena_sim PUBLIC cxx_std_20)
+set_target_properties(arena_sim PROPERTIES CXX_EXTENSIONS OFF)
+
+if(ARENALAB_BUILD_GAME)
+    include(FetchContent)
+    set(BUILD_EXAMPLES OFF CACHE BOOL "Build raylib examples")
+    FetchContent_Declare(raylib
+        GIT_REPOSITORY https://github.com/raysan5/raylib.git
+        GIT_TAG 5.5
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(raylib)
+    add_executable(ArenaLab src/main.cpp src/input.cpp src/render.cpp)
+    target_link_libraries(ArenaLab PRIVATE arena_sim raylib)
+    set_target_properties(ArenaLab PROPERTIES CXX_EXTENSIONS OFF)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(arena_tests tests/simulation_tests.cpp)
+    target_link_libraries(arena_tests PRIVATE arena_sim)
+    set_target_properties(arena_tests PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME arena_simulation COMMAND arena_tests)
+endif()
