@@ -1,13 +1,76 @@
 # ArenaLab
 
-ArenaLab is an educational C++20 FPS. This repository also contains ArenaCheat,
-a separate development application for isolated simulation scenarios and
-read-only detection of a running ArenaLab game.
+ArenaLab is a Phase 1 educational FPS and a foundation for future anti-cheat research. It runs a local arena with two stationary bots and two patrol bots. Patrol routes are fixed, and bots damage the player within range and line of sight. Walls and obstacles block movement and shots. Bots are hitscan targets and can be walked through. The player and bots respawn after three seconds.
+
+## Build and run
+
+Use CMake 3.24 or later, Git, and a C/C++ compiler with C++20 support. CMake FetchContent downloads raylib 5.5 during the first client configure. Linux needs an X11 display with OpenGL support to run the game. On Debian or Ubuntu, install the build prerequisites with:
+
+```sh
+sudo apt-get install build-essential cmake git libgl1-mesa-dev libx11-dev \
+  libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
+```
+
+### Debug and Release presets
+
+From the repository root:
 
 ```sh
 cmake --preset debug
-cmake --build --preset debug
+cmake --build --preset debug --parallel
 ctest --preset debug
+
+cmake --preset release
+cmake --build --preset release --parallel
+ctest --preset release
+```
+
+On Windows, install Visual Studio 2022 with **Desktop development with C++**
+and a Windows SDK. Add `-G "Visual Studio 17 2022" -A x64` to the first configure
+of each preset if needed. Debug includes the development tools. Release includes
+the game and its regression test.
+
+Executables go in `build/<preset>/bin` and libraries in `build/<preset>/lib`.
+Multi-config generators append `Debug` or `Release` to each output directory.
+For example, launch `./build/debug/bin/ArenaLab` on Linux or
+`.\build\debug\bin\Debug\ArenaLab.exe` with Visual Studio.
+
+### Individual components
+
+To build only a target from a configured Debug preset:
+
+```sh
+cmake --build --preset debug --target ArenaLab
+cmake --build --preset debug --target ArenaCheat
+```
+
+For build-only runs, use the existing helper from the repository root:
+
+```sh
+cmake -P build-all.cmake
+cmake -P build-all.cmake -- debug arena-cheat
+cmake -P build-all.cmake -- --help
+```
+
+| Component | Output tree | Builds |
+| --- | --- | --- |
+| `debug` | `build/debug-game` | Debug game |
+| `release` | `build/release` | Release game |
+| `arena-cheat` | `build/tools` | ArenaCheat GUI |
+| `standalone-lab` | `build/tools` | Headless simulation lab |
+| `security-lab` | `build/tools` | ArenaCheat GUI and standalone lab |
+
+The helper does not build or run tests. Set `CMAKE_BUILD_PARALLEL_LEVEL` to limit its
+parallel jobs. The root configure options `ARENALAB_BUILD_GAME`,
+`ARENALAB_BUILD_SECURITY_LAB`, and `ARENALAB_BUILD_ARENACHEAT` also allow
+component-only build trees.
+
+### Headless simulation tests
+
+```sh
+cmake -S . -B build/headless -DCMAKE_BUILD_TYPE=Debug -DARENALAB_BUILD_GAME=OFF -DARENALAB_BUILD_SECURITY_LAB=OFF -DBUILD_TESTING=ON
+cmake --build build/headless --config Debug --parallel
+ctest --test-dir build/headless -C Debug --output-on-failure
 ```
 
 ## Run after building
@@ -31,5 +94,95 @@ too. The Release path is the same.
 ArenaLab runs on its own. In ArenaCheat, choose **Simulation** to try the
 isolated scenarios or **Live game** to see whether ArenaLab is running.
 
-See the [project guide](docs/README.md) for prerequisites, individual builds,
-game controls, tool usage, and verification details.
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Mouse | Aim |
+| W / A / S / D | Move |
+| Shift | Sprint |
+| Space | Jump |
+| Left mouse button | Fire, or hold for repeated shots |
+| R | Reload |
+| Esc | Quit |
+
+The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an empty magazine starts a reload if reserve rounds are available. The crosshair flashes green on a hit. The debug display shows render FPS, player position and velocity, view angles in degrees, and live/total actor count (player and bots).
+
+## Repository layout
+
+- `apps/ArenaLab` owns the input, rendering, and game loop.
+- `apps/ArenaCheat` owns the GUI, process monitor, standalone lab, and test harness.
+- `libs/simulation` owns the game rules. The game and development tools compile
+  the same sources into separate targets. The harness access is enabled only on
+  the development variant.
+- `libs/common` contains the geometry and vector types shared by the simulation
+  and its consumers.
+- `tests` contains component-specific regression suites. `assets`, `cmake`, and
+  `docs` contain shared resources, build support, and documentation.
+
+## Implementation
+
+- `simulation.*` owns arena geometry, actors, weapon state, and hit resolution. The library advances at a fixed 120 Hz and takes a plain `Command` per tick.
+- `player.*` handles aim, movement, gravity, and axis-separated collision against arena boxes.
+- `weapon.*` handles shot timing, ammunition, and reloads. `entity.*` handles bot patrols, health, and respawn timers.
+- `input.*` buffers raylib input between simulation ticks. `render.*` reads simulation state to draw the arena, camera view, and HUD. `main.cpp` drives both loops.
+
+The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later. Phase 1 has no networking, anti-cheat detection, or external tooling.
+
+## Standalone development security lab
+
+`ArenaLabSecurityLab` runs a script against its own copy of the ArenaLab simulation.
+Its implementation lives in `apps/ArenaCheat`. The console lab has no graphics
+dependency. It uses an isolated simulation, and it can be built without the game or GUI.
+
+```sh
+cmake -P build-all.cmake -- standalone-lab
+./build/tools/bin/ArenaLabSecurityLab --infinite-health --infinite-ammo
+```
+
+With Visual Studio, use `build/tools/bin/Debug/ArenaLabSecurityLab.exe`.
+Both scenarios start off each invocation. Pass either flag independently, or omit both for
+a baseline run. Infinite health restores a living player to full health. Infinite ammunition
+refills the magazine and clears any reload timer while preserving normal firing logic.
+The console displays the active scenarios and final state. Each overwrite logs the field,
+original and modified values, and a Unix timestamp in milliseconds to standard error.
+
+## ArenaCheat GUI
+
+Run `cmake -P build-all.cmake -- debug arena-cheat` to build the game and GUI.
+Open `build/tools/bin/ArenaCheat` on Linux or
+`build/tools/bin/Debug/ArenaCheat.exe` with Visual Studio.
+
+- **Simulation:** Click **Start simulation**, then toggle **Infinite health** and
+  **Infinite ammunition** independently. The built-in scenario takes fire and
+  shoots continuously. The values shown are from ArenaCheat's own simulation.
+  Stopping the session resets both toggles.
+- **Live game:** Reports whether the ArenaLab executable is running and shows its PID.
+  Detection recognizes ArenaLab built under the standard `build/debug`, `build/debug-game`, and
+  `build/release` output trees or located next to ArenaCheat. Close the game to see
+  detection clear. This check uses operating-system process metadata only.
+- **Live testing:** Both live controls are unavailable. ArenaLab has no supported
+  live state control interface, and the monitor has no access to game state or
+  process memory. Simulation results apply only to the isolated simulation.
+
+ArenaCheat appends detection transitions and simulation changes to `ArenaCheat.log`
+beside the executable when the directory is writable. A process detection result
+confirms executable identity and presence, with no implication that a gameplay
+experiment ran. On Linux, detection requires readable executable links in `/proc`.
+On Windows, the process must permit a limited executable-path query.
+
+## Gameplay baseline verification
+
+Build with `cmake -P build-all.cmake -- debug release` and launch the game from
+`build/debug-game/bin` and `build/release/bin`. With Visual Studio, look in the
+configuration subdirectory. Walk forward into bot range, stop, and hold fire for
+about a second. The HUD should show health falling when a bot hits and magazine
+rounds falling when the player fires.
+
+| Check | Observed result |
+| --- | --- |
+| Linux Debug and Release gameplay | Both launched under Xvfb, accepted movement and firing, showed 52 health and 8 magazine rounds with 60 in reserve, and exited cleanly. |
+| Automated Linux gameplay regressions | Passed in Debug and Release. |
+| Standalone infinite health and ammunition regressions | Both scenarios passed in the isolated simulation. |
+| Live external memory modification | Unverified for both scenarios and build configurations. |
+| Native Windows gameplay | Unverified. |
