@@ -48,42 +48,40 @@ if("$ENV{CMAKE_BUILD_PARALLEL_LEVEL}" STREQUAL "")
     set(ENV{CMAKE_BUILD_PARALLEL_LEVEL} 4)
 endif()
 
-function(build_component component config)
+function(build_component component preset)
     cmake_parse_arguments(PARSE_ARGV 2 settings "" "" "TARGETS")
-    set(output "${repo}/build/${config}/intermediate")
-    message(STATUS "Building ${component} (${config})")
+    message(STATUS "Building ${component} with the ${preset} preset")
 
     set(build_graphics ON)
     if(component STREQUAL "standalone-lab")
         set(build_graphics OFF)
     endif()
     execute_process(
-        COMMAND "${CMAKE_COMMAND}" -S "${repo}" -B "${output}"
-            "-DCMAKE_BUILD_TYPE=${config}" "-DCMAKE_CONFIGURATION_TYPES=${config}"
-            "-DARENALAB_OUTPUT_ROOT=${repo}/build" -DBUILD_TESTING=OFF
-            "-DARENALAB_BUILD_GAME=${build_graphics}" -DARENALAB_BUILD_SECURITY_LAB=ON
-            "-DARENALAB_BUILD_ARENACHEAT=${build_graphics}"
+        COMMAND "${CMAKE_COMMAND}" --preset "${preset}" -DBUILD_TESTING=OFF
+            "-DARENALAB_BUILD_GAME=${build_graphics}" "-DARENALAB_BUILD_ARENACHEAT=${build_graphics}"
+        WORKING_DIRECTORY "${repo}"
         COMMAND_ERROR_IS_FATAL ANY
     )
     if(settings_TARGETS)
         set(target_args --target ${settings_TARGETS})
     endif()
     execute_process(
-        COMMAND "${CMAKE_COMMAND}" --build "${output}" --config "${config}" ${target_args}
+        COMMAND "${CMAKE_COMMAND}" --build --preset "${preset}" ${target_args}
+        WORKING_DIRECTORY "${repo}"
         COMMAND_ERROR_IS_FATAL ANY
     )
 endfunction()
 
 foreach(component IN LISTS components)
     if(component STREQUAL "debug")
-        build_component(debug Debug)
+        build_component(debug debug)
     elseif(component STREQUAL "release")
-        build_component(release Release)
+        build_component(release release)
     elseif(component STREQUAL "security-lab")
-        build_component(security-lab Debug TARGETS ArenaCheat ArenaLabSecurityLab)
+        build_component(security-lab debug TARGETS ArenaCheat ArenaLabSecurityLab)
     elseif(component STREQUAL "arena-cheat")
-        build_component(arena-cheat Debug TARGETS ArenaCheat)
+        build_component(arena-cheat debug TARGETS ArenaCheat)
     elseif(component STREQUAL "standalone-lab")
-        build_component(standalone-lab Debug TARGETS ArenaLabSecurityLab)
+        build_component(standalone-lab debug TARGETS ArenaLabSecurityLab)
     endif()
 endforeach()
