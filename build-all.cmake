@@ -7,10 +7,10 @@ Usage: cmake -P build-all.cmake [-- COMPONENT ...]
   release         Release ArenaLab
   arena-test      Live-game testing tool only
   standalone-lab  Standalone simulation lab only
-  security-lab    Both development tools and the full lab tests
+  security-lab    Both development tools
   --help          Show this help
 
-Without components, build and test everything.
+Without components, build all executables.
 ]=])
 
 set(default_components live-game security-lab release)
@@ -47,13 +47,13 @@ if("$ENV{CMAKE_BUILD_PARALLEL_LEVEL}" STREQUAL "")
 endif()
 
 function(build_component component directory source config)
-    cmake_parse_arguments(PARSE_ARGV 4 settings "NO_TESTS" "" "TARGETS;OPTIONS")
+    cmake_parse_arguments(PARSE_ARGV 4 settings "" "" "TARGETS;OPTIONS")
     set(output "${repo}/build/${directory}")
     message(STATUS "Building ${component} (${config})")
 
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -S "${repo}/${source}" -B "${output}"
-            "-DCMAKE_BUILD_TYPE=${config}" -DBUILD_TESTING=ON ${settings_OPTIONS}
+            "-DCMAKE_BUILD_TYPE=${config}" -DBUILD_TESTING=OFF ${settings_OPTIONS}
         COMMAND_ERROR_IS_FATAL ANY
     )
     if(settings_TARGETS)
@@ -63,13 +63,6 @@ function(build_component component directory source config)
         COMMAND "${CMAKE_COMMAND}" --build "${output}" --config "${config}" ${target_args}
         COMMAND_ERROR_IS_FATAL ANY
     )
-    if(NOT settings_NO_TESTS)
-        execute_process(
-            COMMAND "${CMAKE_CTEST_COMMAND}" --test-dir "${output}" -C "${config}"
-                --output-on-failure --no-tests=error
-            COMMAND_ERROR_IS_FATAL ANY
-        )
-    endif()
 endfunction()
 
 foreach(component IN LISTS components)
@@ -80,11 +73,13 @@ foreach(component IN LISTS components)
         build_component(release release . Release
             OPTIONS -DARENALAB_BUILD_GAME=ON -DARENALAB_LIVE_TEST=OFF)
     elseif(component STREQUAL "security-lab")
-        build_component(security-lab security-lab dev Debug)
+        build_component(security-lab security-lab dev Debug OPTIONS -DARENALAB_BUILD_ARENATEST=ON)
     elseif(component STREQUAL "arena-test")
-        build_component(arena-test security-lab dev Debug TARGETS ArenaTest NO_TESTS)
+        build_component(arena-test security-lab dev Debug TARGETS ArenaTest
+            OPTIONS -DARENALAB_BUILD_ARENATEST=ON)
     elseif(component STREQUAL "standalone-lab")
         build_component(standalone-lab security-lab dev Debug
-            TARGETS ArenaLabSecurityLab arena_security_tests)
+            TARGETS ArenaLabSecurityLab
+            OPTIONS -DARENALAB_BUILD_ARENATEST=OFF)
     endif()
 endforeach()

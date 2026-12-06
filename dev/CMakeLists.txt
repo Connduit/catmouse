@@ -10,7 +10,7 @@ elseif(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 
 include(CTest)
-find_package(Threads REQUIRED)
+option(ARENALAB_BUILD_ARENATEST "Build the graphical live-game testing tool" ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(arena_lab_sim
@@ -27,11 +27,33 @@ target_compile_definitions(arena_lab_sim PUBLIC ARENALAB_SECURITY_HARNESS)
 add_executable(ArenaLabSecurityLab main.cpp)
 target_link_libraries(ArenaLabSecurityLab PRIVATE arena_lab_sim)
 
-add_executable(ArenaTest arena_test.cpp local_socket.cpp)
-target_compile_features(ArenaTest PRIVATE cxx_std_20)
-target_link_libraries(ArenaTest PRIVATE Threads::Threads)
-if(WIN32)
-    target_link_libraries(ArenaTest PRIVATE ws2_32)
+if(ARENALAB_BUILD_ARENATEST)
+    enable_language(C)
+    include(FetchContent)
+    set(BUILD_EXAMPLES OFF CACHE BOOL "Build raylib examples")
+    FetchContent_Declare(raylib
+        GIT_REPOSITORY https://github.com/raysan5/raylib.git
+        GIT_TAG 5.5
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(raylib)
+    add_executable(ArenaTest arena_test.cpp local_socket.cpp)
+    target_compile_features(ArenaTest PRIVATE cxx_std_20)
+    target_link_libraries(ArenaTest PRIVATE raylib)
+    if(WIN32)
+        target_link_libraries(ArenaTest PRIVATE ws2_32)
+        if(MSVC)
+            target_link_options(ArenaTest PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+        elseif(MINGW)
+            target_link_options(ArenaTest PRIVATE -mwindows)
+        endif()
+    endif()
+    add_custom_command(TARGET ArenaTest POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/../assets/AtkinsonHyperlegible-Regular.ttf"
+            "$<TARGET_FILE_DIR:ArenaTest>/AtkinsonHyperlegible-Regular.ttf"
+        VERBATIM
+    )
 endif()
 
 if(BUILD_TESTING)

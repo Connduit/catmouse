@@ -20,9 +20,9 @@ on Linux or in Windows PowerShell:
 cmake -P build-all.cmake
 ```
 
-The script builds and tests the live-test Debug game in `build/live-game`,
+The script builds the live-test Debug game in `build/live-game`,
 ArenaTest and the standalone lab in `build/security-lab`, and the normal Release
-game in `build/release`. It stops at the first failed configure, build, or test.
+game in `build/release`. It stops at the first configure or build failure. Run tests separately using the commands below.
 Set `CMAKE_BUILD_PARALLEL_LEVEL` to limit build jobs if needed.
 
 Pass component names after `--` to build only what you need. For example:
@@ -33,18 +33,18 @@ cmake -P build-all.cmake -- live-game release
 cmake -P build-all.cmake -- --help
 ```
 
-| Component | What it builds and tests |
+| Component | What it builds |
 | --- | --- |
-| `live-game` | Debug game with live testing enabled and gameplay tests |
-| `release` | Release game and gameplay tests |
+| `live-game` | Debug game with live testing enabled |
+| `release` | Release game |
 | `arena-test` | ArenaTest only |
-| `standalone-lab` | Standalone simulation lab and both lab tests |
-| `security-lab` | ArenaTest, standalone simulation lab, and both lab tests |
+| `standalone-lab` | Standalone simulation lab |
+| `security-lab` | ArenaTest and the standalone simulation lab |
 
 ### Linux
 
 ```sh
-cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug
+cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
 cmake --build build/debug --parallel
 ctest --test-dir build/debug --output-on-failure
 ./build/debug/ArenaLab
@@ -57,7 +57,7 @@ For Release, substitute `build/release` and `-DCMAKE_BUILD_TYPE=Release`.
 Install Visual Studio 2022 with the **Desktop development with C++** workload and a Windows SDK. From PowerShell with Git and CMake on PATH:
 
 ```powershell
-cmake -S . -B build/vs -G "Visual Studio 17 2022" -A x64
+cmake -S . -B build/vs -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
 cmake --build build/vs --config Debug --parallel
 ctest --test-dir build/vs -C Debug --output-on-failure
 .\build\vs\Debug\ArenaLab.exe
@@ -70,7 +70,7 @@ For Release, use `Release` for the configuration and executable directory.
 The simulation can be configured, built, and tested without fetching raylib or installing graphics dependencies:
 
 ```sh
-cmake -S . -B build/headless -DARENALAB_BUILD_GAME=OFF -DCMAKE_BUILD_TYPE=Debug
+cmake -S . -B build/headless -DARENALAB_BUILD_GAME=OFF -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
 cmake --build build/headless --config Debug --parallel
 ctest --test-dir build/headless -C Debug --output-on-failure
 ```
@@ -106,7 +106,7 @@ scenario hotkeys, or overlay. The lab has no graphics dependency and does not co
 to a running game.
 
 ```sh
-cmake -S dev -B build/security-lab -DCMAKE_BUILD_TYPE=Debug
+cmake -S dev -B build/security-lab -DCMAKE_BUILD_TYPE=Debug -DARENALAB_BUILD_ARENATEST=OFF -DBUILD_TESTING=ON
 cmake --build build/security-lab --config Debug --parallel
 ctest --test-dir build/security-lab -C Debug --output-on-failure
 ./build/security-lab/ArenaLabSecurityLab --infinite-health --infinite-ammo
@@ -131,43 +131,32 @@ scenario. This interface is for local development sessions.
 Build both executables from the repository root:
 
 ```sh
-cmake -S . -B build/live-game -DCMAKE_BUILD_TYPE=Debug -DARENALAB_LIVE_TEST=ON
+cmake -S . -B build/live-game -DCMAKE_BUILD_TYPE=Debug -DARENALAB_LIVE_TEST=ON -DBUILD_TESTING=ON
 cmake --build build/live-game --config Debug --parallel
-cmake -S dev -B build/security-lab -DCMAKE_BUILD_TYPE=Debug
+cmake -S dev -B build/security-lab -DCMAKE_BUILD_TYPE=Debug -DARENALAB_BUILD_ARENATEST=ON -DBUILD_TESTING=ON
 cmake --build build/security-lab --config Debug --parallel
 ctest --test-dir build/live-game -C Debug --output-on-failure
 ctest --test-dir build/security-lab -C Debug --output-on-failure
 ```
 
-In a graphical session, start the game in one terminal and the test tool in
-another terminal on the same machine:
+Start the Debug game with its local test endpoint enabled:
 
 ```sh
 ./build/live-game/ArenaLab --test-port 43851
 ```
 
-```sh
-./build/security-lab/ArenaTest --port 43851
-```
+Open `build/security-lab/ArenaTest` on the same machine. In a Visual Studio build,
+launch the game with `build/live-game/Debug/ArenaLab.exe --test-port 43851` and
+double-click `build/security-lab/Debug/ArenaTest.exe` in Explorer. Starting the Debug
+game without `--test-port` leaves its endpoint disabled.
 
-With Visual Studio, use
-`build/live-game/Debug/ArenaLab.exe --test-port 43851` and
-`build/security-lab/Debug/ArenaTest.exe --port 43851`. Use the same port in
-both commands. Starting the Debug game without `--test-port` leaves its
-endpoint disabled.
-
-Wait for `Connected to ArenaLab`, then type commands in the ArenaTest
-terminal while the game remains open:
-
-| Command | Effect |
-| --- | --- |
-| `health on` / `health off` | Start or stop restoring the living player's health. |
-| `ammo on` / `ammo off` | Start or stop refilling the magazine and clearing reload timers. |
-| `status` | Read the toggle states and the game's health and ammo. |
-| `quit` | Exit ArenaTest and stop sending writes. |
+In the ArenaTest window, enter the game's port (default **43851**) and click
+**Connect**. Once connected, click either **Off** switch to enable its scenario.
+The window displays the live player health and ammunition. Click the switch again
+to turn it off. Click **Disconnect** or close the window to stop sending modifications.
 
 To see the effect, enable either scenario and return to the game. Stand in
 range of a bot to test health or hold fire to test ammo. The tool reapplies
-values about every 25 ms, so you may see a brief drop before they recover.
+values every few frames, so you may see a brief drop before they recover.
 Disable each scenario and verify that damage or ammunition consumption
 persists. An already-dead player completes the normal respawn countdown.
