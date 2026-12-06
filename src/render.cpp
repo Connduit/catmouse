@@ -1,7 +1,5 @@
 #include "render.hpp"
 
-#include <raylib.h>
-
 #include <numbers>
 
 namespace arena {
@@ -20,7 +18,7 @@ void drawBox(Box box, Color fill, Color outline) {
 
 } // namespace
 
-void render(const Simulation& simulation) {
+void render(const Simulation& simulation, Font hudFont) {
     const Player& player = simulation.player();
     const Weapon& weapon = simulation.weapon();
     const Camera3D camera{display(player.eye()), display(player.eye() + player.aim()),
@@ -53,23 +51,30 @@ void render(const Simulation& simulation) {
     EndMode3D();
 
     constexpr float degrees = 180.0f / std::numbers::pi_v<float>;
-    DrawRectangle(12, 12, 330, 118, {12, 16, 22, 220});
-    DrawText(TextFormat("FPS %d    Entities %d / %d", GetFPS(),
-                        alive,
-                        static_cast<int>(simulation.bots().size()) + 1),
-             24, 22, 17, RAYWHITE);
-    DrawText(TextFormat("Pos    %+.2f  %+.2f  %+.2f", player.position.x, player.position.y,
-                        player.position.z), 24, 47, 17, RAYWHITE);
-    DrawText(TextFormat("Vel    %+.2f  %+.2f  %+.2f", player.velocity.x, player.velocity.y,
-                        player.velocity.z), 24, 72, 17, RAYWHITE);
-    DrawText(TextFormat("Yaw %+.1f    Pitch %+.1f", player.yaw * degrees, player.pitch * degrees),
-             24, 97, 17, RAYWHITE);
+    constexpr float letterSpacing = 0.5f;
+    constexpr Color panel = {12, 16, 22, 235};
+    const auto drawLabel = [&](const char* label, float x, float y, float size) {
+        DrawTextEx(hudFont, label, {x, y}, size, letterSpacing, RAYWHITE);
+    };
+    const auto labelWidth = [&](const char* label, float size) {
+        return MeasureTextEx(hudFont, label, size, letterSpacing).x;
+    };
+
+    DrawRectangle(12, 12, 358, 130, panel);
+    drawLabel(TextFormat("FPS %d    Entities %d / %d", GetFPS(), alive,
+                         static_cast<int>(simulation.bots().size()) + 1), 24, 23, 20);
+    drawLabel(TextFormat("Pos    %+.2f  %+.2f  %+.2f", player.position.x, player.position.y,
+                         player.position.z), 24, 51, 20);
+    drawLabel(TextFormat("Vel    %+.2f  %+.2f  %+.2f", player.velocity.x, player.velocity.y,
+                         player.velocity.z), 24, 79, 20);
+    drawLabel(TextFormat("Yaw %+.1f    Pitch %+.1f", player.yaw * degrees, player.pitch * degrees),
+              24, 107, 20);
 
     const int width = GetScreenWidth();
     const int height = GetScreenHeight();
-    DrawRectangle(12, height - 55, 330, 43, {12, 16, 22, 220});
-    DrawText(TextFormat("HP %d     AMMO %d / %d", player.life.health, weapon.rounds, weapon.reserve),
-             24, height - 43, 20, RAYWHITE);
+    DrawRectangle(12, height - 61, 358, 49, panel);
+    drawLabel(TextFormat("HP %d     AMMO %d / %d", player.life.health, weapon.rounds, weapon.reserve),
+              24, static_cast<float>(height - 50), 24);
     const int x = width / 2;
     const int y = height / 2;
     if (player.life.alive()) {
@@ -79,12 +84,16 @@ void render(const Simulation& simulation) {
         DrawLine(x, y - 10, x, y - 3, crosshair);
         DrawLine(x, y + 3, x, y + 10, crosshair);
         if (weapon.reloadTime > 0) {
-            DrawText("Reloading", x - 40, y + 24, 16, RAYWHITE);
+            constexpr float size = 20;
+            const float textWidth = labelWidth("Reloading", size);
+            const float left = x - textWidth / 2;
+            DrawRectangleRec({left - 8, static_cast<float>(y + 20), textWidth + 16, 28}, panel);
+            drawLabel("Reloading", left, static_cast<float>(y + 24), size);
         }
     } else {
         const char* label = TextFormat("Respawning in %.1f", player.life.respawnTime);
         DrawRectangle(0, 0, width, height, {12, 16, 22, 180});
-        DrawText(label, x - MeasureText(label, 26) / 2, y - 13, 26, RAYWHITE);
+        drawLabel(label, x - labelWidth(label, 28) / 2, static_cast<float>(y - 14), 28);
     }
     EndDrawing();
 }

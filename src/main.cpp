@@ -2,7 +2,7 @@
 #include "render.hpp"
 #include "simulation.hpp"
 
-#include <raylib.h>
+#include <string>
 
 int main() {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
@@ -14,6 +14,13 @@ int main() {
     DisableCursor();
     SetTargetFPS(120);
 
+    const std::string fontPath =
+        std::string(GetApplicationDirectory()) + "AtkinsonHyperlegible-Regular.ttf";
+    const Font hudFont = LoadFontEx(fontPath.c_str(), 32, nullptr, 0);
+    if (hudFont.texture.id != GetFontDefault().texture.id) {
+        SetTextureFilter(hudFont.texture, TEXTURE_FILTER_BILINEAR);
+    }
+
     arena::InputBuffer input;
     arena::Simulation simulation;
     double accumulator = 0;
@@ -24,8 +31,9 @@ int main() {
             simulation.tick(input.consume());
             accumulator -= arena::Simulation::tickSeconds;
         }
-        arena::render(simulation);
+        arena::render(simulation, hudFont);
     }
+    UnloadFont(hudFont);
     EnableCursor();
     CloseWindow();
 }

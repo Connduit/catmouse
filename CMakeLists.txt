@@ -20,6 +20,12 @@ if(ARENALAB_BUILD_GAME)
     FetchContent_MakeAvailable(raylib)
     add_executable(ArenaLab src/main.cpp src/input.cpp src/render.cpp)
     target_link_libraries(ArenaLab PRIVATE arena_sim raylib)
+    add_custom_command(TARGET ArenaLab POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/AtkinsonHyperlegible-Regular.ttf"
+            "$<TARGET_FILE_DIR:ArenaLab>/AtkinsonHyperlegible-Regular.ttf"
+        VERBATIM
+    )
     set_target_properties(ArenaLab PROPERTIES CXX_EXTENSIONS OFF)
 endif()
 
