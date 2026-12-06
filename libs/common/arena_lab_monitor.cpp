@@ -69,7 +69,7 @@ bool ArenaLabMonitor::isExpectedExecutable(const fs::path& path) const {
 }
 
 TargetObservation ArenaLabMonitor::refresh() {
-    const auto result = scan();
+    const auto result = observe();
     if (!hasObservation_ || result != previous_) {
         using namespace std::chrono;
         const auto timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
@@ -84,9 +84,10 @@ TargetObservation ArenaLabMonitor::refresh() {
     return result;
 }
 
-TargetObservation ArenaLabMonitor::scan() const {
+TargetObservation ArenaLabMonitor::observe() const {
     // Only query executable identity for detection. Hold no process handle between scans.
     std::uint32_t found{};
+    fs::path executablePath;
 #ifdef _WIN32
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot == INVALID_HANDLE_VALUE) {
@@ -113,6 +114,7 @@ TargetObservation ArenaLabMonitor::scan() const {
             path.resize(length);
             if (isExpectedExecutable(path) && (found == 0 || entry.th32ProcessID < found)) {
                 found = entry.th32ProcessID;
+                executablePath = path;
             }
         }
     } while (Process32NextW(snapshot, &entry));
@@ -135,6 +137,7 @@ TargetObservation ArenaLabMonitor::scan() const {
         if (!linkError && path.filename() == executable && isExpectedExecutable(path) &&
             (found == 0 || pid < found)) {
             found = pid;
+            executablePath = path;
         }
     }
     if (error) {
@@ -143,7 +146,7 @@ TargetObservation ArenaLabMonitor::scan() const {
 #else
     return {TargetStatus::scanUnavailable};
 #endif
-    return found ? TargetObservation{TargetStatus::detected, found} : TargetObservation{};
+    return found ? TargetObservation{TargetStatus::detected, found, executablePath} : TargetObservation{};
 }
 
 } // namespace arena

@@ -1,3 +1,4 @@
+#include "anti_cheat_status.hpp"
 #include "input.hpp"
 #include "render.hpp"
 #include "simulation.hpp"
@@ -23,8 +24,30 @@ int main() {
 
     arena::InputBuffer input;
     arena::Simulation simulation;
+    const std::string directory = GetApplicationDirectory();
+    const std::filesystem::path statusPath =
+        std::filesystem::path(std::u8string(directory.begin(), directory.end())) / arena::antiCheatStatusFile;
+    auto antiCheatStatus = arena::AntiCheatStatus::unavailable;
+    double nextStatusCheck = 0;
     double accumulator = 0;
     while (!WindowShouldClose()) {
+        const double now = GetTime();
+        if (now >= nextStatusCheck) {
+            nextStatusCheck = now + 1;
+            const auto status = arena::readAntiCheatStatus(statusPath);
+            if (status != antiCheatStatus) {
+                if (status == arena::AntiCheatStatus::monitoring) {
+                    TraceLog(LOG_INFO, "ANTICHEAT: Monitoring heartbeat detected");
+                } else if (antiCheatStatus == arena::AntiCheatStatus::monitoring) {
+                    if (status == arena::AntiCheatStatus::stopped) {
+                        TraceLog(LOG_INFO, "ANTICHEAT: Monitoring stopped");
+                    } else {
+                        TraceLog(LOG_WARNING, "ANTICHEAT: Monitoring heartbeat lost");
+                    }
+                }
+                antiCheatStatus = status;
+            }
+        }
         input.sample();
         accumulator += std::min(GetFrameTime(), 0.1f);
         while (accumulator >= arena::Simulation::tickSeconds) {

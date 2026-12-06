@@ -88,7 +88,7 @@ component-only build trees.
 ### Headless simulation tests
 
 ```sh
-cmake -S . -B build/headless -DCMAKE_BUILD_TYPE=Debug -DARENALAB_BUILD_GAME=OFF -DARENALAB_BUILD_SECURITY_LAB=OFF -DBUILD_TESTING=ON
+cmake -S . -B build/headless -DCMAKE_BUILD_TYPE=Debug -DARENALAB_BUILD_GAME=OFF -DARENALAB_BUILD_SECURITY_LAB=OFF -DARENALAB_BUILD_ANTICHEAT=OFF -DBUILD_TESTING=ON
 cmake --build build/headless --config Debug --parallel
 ctest --test-dir build/headless -C Debug --output-on-failure
 ```
@@ -194,3 +194,5 @@ rounds falling when the player fires.
 | Standalone infinite health and ammunition regressions | Both scenarios passed in the isolated simulation. |
 | Live external memory modification | Unverified for both scenarios and build configurations. |
 | Native Windows gameplay | Unverified. |
+
+See the [ArenaAntiCheat guide](docs/ArenaAntiCheat.md) for detection-only monitoring and integrity checks.

@@ -8,6 +8,7 @@
       "cacheVariables": {
         "ARENALAB_OUTPUT_ROOT": "${sourceDir}/build",
         "ARENALAB_BUILD_GAME": true,
+        "ARENALAB_BUILD_ANTICHEAT": true,
         "ARENALAB_BUILD_SECURITY_LAB": true,
         "ARENALAB_BUILD_ARENACHEAT": true,
         "BUILD_TESTING": true

@@ -12,6 +12,7 @@ enum class TargetStatus { notRunning, detected, scanUnavailable };
 struct TargetObservation {
     TargetStatus status{TargetStatus::notRunning};
     std::uint32_t pid{};
+    std::filesystem::path executable;
 
     bool operator==(const TargetObservation&) const = default;
 };
@@ -20,9 +21,9 @@ class ArenaLabMonitor {
 public:
     ArenaLabMonitor(std::filesystem::path applicationDirectory, std::ostream& log);
     TargetObservation refresh();
+    TargetObservation observe() const;
 
 private:
-    TargetObservation scan() const;
     bool isExpectedExecutable(const std::filesystem::path& path) const;
 
     std::vector<std::filesystem::path> expectedPaths_;
