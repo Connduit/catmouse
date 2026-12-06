@@ -27,13 +27,20 @@ ctest --preset release
 
 On Windows, install Visual Studio 2022 with **Desktop development with C++**
 and a Windows SDK. Add `-G "Visual Studio 17 2022" -A x64` to the first configure
-of each preset if needed. Debug includes the development tools. Release includes
-the game and its regression test.
+of each preset if needed. Both presets build ArenaLab, ArenaCheat, and the standalone lab.
 
-Executables go in `build/<preset>/bin` and libraries in `build/<preset>/lib`.
-Multi-config generators append `Debug` or `Release` to each output directory.
-For example, launch `./build/debug/bin/ArenaLab` on Linux or
-`.\build\debug\bin\Debug\ArenaLab.exe` with Visual Studio.
+The build helper and presets use the same layout, with `Debug` or `Release`
+as the configuration directory:
+
+```text
+build/
+└── Debug/ or Release/
+    ├── bin/           # applications and MSVC linker PDBs when generated
+    │   └── assets/     # bundled font and license
+    ├── lib/           # compiled libraries
+    ├── tests/         # test executables when BUILD_TESTING is enabled
+    └── intermediate/ # CMake cache, generated project files, and object files
+```
 
 ### Individual components
 
@@ -54,11 +61,11 @@ cmake -P build-all.cmake -- --help
 
 | Component | Output tree | Builds |
 | --- | --- | --- |
-| `debug` | `build/debug-game` | Debug game |
-| `release` | `build/release` | Release game |
-| `arena-cheat` | `build/tools` | ArenaCheat GUI |
-| `standalone-lab` | `build/tools` | Headless simulation lab |
-| `security-lab` | `build/tools` | ArenaCheat GUI and standalone lab |
+| `debug` | `build/Debug` | ArenaLab, ArenaCheat, and standalone lab |
+| `release` | `build/Release` | ArenaLab, ArenaCheat, and standalone lab |
+| `arena-cheat` | `build/Debug` | ArenaCheat GUI |
+| `standalone-lab` | `build/Debug` | Headless simulation lab |
+| `security-lab` | `build/Debug` | ArenaCheat GUI and standalone lab |
 
 The helper does not build or run tests. Set `CMAKE_BUILD_PARALLEL_LEVEL` to limit its
 parallel jobs. The root configure options `ARENALAB_BUILD_GAME`,
@@ -77,19 +84,12 @@ ctest --test-dir build/headless -C Debug --output-on-failure
 
 Launch from the repository root using the paths for your build.
 
-| Build | Linux | Windows with Visual Studio |
+| Application | Linux | Windows PowerShell |
 | --- | --- | --- |
-| Debug game | `./build/debug/bin/ArenaLab` | `.\build\debug\bin\Debug\ArenaLab.exe` |
-| ArenaCheat GUI | `./build/debug/bin/ArenaCheat` | `.\build\debug\bin\Debug\ArenaCheat.exe` |
-| Release game | `./build/release/bin/ArenaLab` | `.\build\release\bin\Release\ArenaLab.exe` |
-
-For the Release game, first run `cmake --preset release` and
-`cmake --build --preset release`. On Windows with single-config Ninja, omit the
-`Debug` or `Release` subfolder from the executable path.
-
-If you built with `build-all.cmake`, use `build/debug-game/bin` for the Debug game
-and `build/tools/bin` for ArenaCheat. Visual Studio adds a `Debug` subfolder there,
-too. The Release path is the same.
+| Debug ArenaLab | `./build/Debug/bin/ArenaLab` | `.\build\Debug\bin\ArenaLab.exe` |
+| Debug ArenaCheat | `./build/Debug/bin/ArenaCheat` | `.\build\Debug\bin\ArenaCheat.exe` |
+| Release ArenaLab | `./build/Release/bin/ArenaLab` | `.\build\Release\bin\ArenaLab.exe` |
+| Release ArenaCheat | `./build/Release/bin/ArenaCheat` | `.\build\Release\bin\ArenaCheat.exe` |
 
 ArenaLab runs on its own. In ArenaCheat, choose **Simulation** to try the
 isolated scenarios or **Live game** to see whether ArenaLab is running.
@@ -137,10 +137,10 @@ dependency. It uses an isolated simulation, and it can be built without the game
 
 ```sh
 cmake -P build-all.cmake -- standalone-lab
-./build/tools/bin/ArenaLabSecurityLab --infinite-health --infinite-ammo
+./build/Debug/bin/ArenaLabSecurityLab --infinite-health --infinite-ammo
 ```
 
-With Visual Studio, use `build/tools/bin/Debug/ArenaLabSecurityLab.exe`.
+With Visual Studio, use `build/Debug/bin/ArenaLabSecurityLab.exe`.
 Both scenarios start off each invocation. Pass either flag independently, or omit both for
 a baseline run. Infinite health restores a living player to full health. Infinite ammunition
 refills the magazine and clears any reload timer while preserving normal firing logic.
@@ -150,16 +150,15 @@ original and modified values, and a Unix timestamp in milliseconds to standard e
 ## ArenaCheat GUI
 
 Run `cmake -P build-all.cmake -- debug arena-cheat` to build the game and GUI.
-Open `build/tools/bin/ArenaCheat` on Linux or
-`build/tools/bin/Debug/ArenaCheat.exe` with Visual Studio.
+Open `build/Debug/bin/ArenaCheat` on Linux or
+`build/Debug/bin/ArenaCheat.exe` with Visual Studio.
 
 - **Simulation:** Click **Start simulation**, then toggle **Infinite health** and
   **Infinite ammunition** independently. The built-in scenario takes fire and
   shoots continuously. The values shown are from ArenaCheat's own simulation.
   Stopping the session resets both toggles.
 - **Live game:** Reports whether the ArenaLab executable is running and shows its PID.
-  Detection recognizes ArenaLab built under the standard `build/debug`, `build/debug-game`, and
-  `build/release` output trees or located next to ArenaCheat. Close the game to see
+  Detection recognizes ArenaLab built under the standard `build/Debug` and `build/Release` output trees or located next to ArenaCheat. Close the game to see
   detection clear. This check uses operating-system process metadata only.
 - **Live testing:** Both live controls are unavailable. ArenaLab has no supported
   live state control interface, and the monitor has no access to game state or
@@ -174,8 +173,7 @@ On Windows, the process must permit a limited executable-path query.
 ## Gameplay baseline verification
 
 Build with `cmake -P build-all.cmake -- debug release` and launch the game from
-`build/debug-game/bin` and `build/release/bin`. With Visual Studio, look in the
-configuration subdirectory. Walk forward into bot range, stop, and hold fire for
+`build/Debug/bin` and `build/Release/bin`. Walk forward into bot range, stop, and hold fire for
 about a second. The HUD should show health falling when a bot hits and magazine
 rounds falling when the player fires.
 

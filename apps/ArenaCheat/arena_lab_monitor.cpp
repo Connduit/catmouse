@@ -51,7 +51,7 @@ ArenaLabMonitor::ArenaLabMonitor(fs::path applicationDirectory, std::ostream& lo
         buildDirectory = buildDirectory.parent_path();
     }
     const auto buildRoot = buildDirectory.parent_path();
-    for (const auto* name : {"debug", "debug-game", "release"}) {
+    for (const auto* name : {"Debug", "Release", "debug", "debug-game", "release"}) {
         const auto output = buildRoot / name;
         for (const auto& binaryDirectory : {output, output / "bin"}) {
             expectedPaths_.push_back(binaryDirectory / executable);

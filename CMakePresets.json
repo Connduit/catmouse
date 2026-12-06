@@ -4,9 +4,10 @@
   "configurePresets": [
     {
       "name": "debug",
-      "displayName": "Debug with development tools",
-      "binaryDir": "${sourceDir}/build/debug",
+      "displayName": "Debug applications",
+      "binaryDir": "${sourceDir}/build/Debug/intermediate",
       "cacheVariables": {
+        "ARENALAB_OUTPUT_ROOT": "${sourceDir}/build",
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_CONFIGURATION_TYPES": "Debug",
         "ARENALAB_BUILD_GAME": true,
@@ -17,13 +18,15 @@
     },
     {
       "name": "release",
-      "displayName": "Release game",
-      "binaryDir": "${sourceDir}/build/release",
+      "displayName": "Release applications",
+      "binaryDir": "${sourceDir}/build/Release/intermediate",
       "cacheVariables": {
+        "ARENALAB_OUTPUT_ROOT": "${sourceDir}/build",
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_CONFIGURATION_TYPES": "Release",
         "ARENALAB_BUILD_GAME": true,
-        "ARENALAB_BUILD_SECURITY_LAB": false,
+        "ARENALAB_BUILD_SECURITY_LAB": true,
+        "ARENALAB_BUILD_ARENACHEAT": true,
         "BUILD_TESTING": true
       }
     }

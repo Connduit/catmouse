@@ -46,7 +46,7 @@ int main() {
     }
     SetTargetFPS(60);
     const std::string directory = GetApplicationDirectory();
-    const std::string fontPath = directory + "AtkinsonHyperlegible-Regular.ttf";
+    const std::string fontPath = directory + "assets/AtkinsonHyperlegible-Regular.ttf";
     const Font font = LoadFontEx(fontPath.c_str(), 32, nullptr, 0);
     if (font.texture.id != GetFontDefault().texture.id) {
         SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);

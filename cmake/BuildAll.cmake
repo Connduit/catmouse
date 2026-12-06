@@ -3,8 +3,8 @@ cmake_minimum_required(VERSION 3.24)
 set(usage [=[
 Usage: cmake -P build-all.cmake [-- COMPONENT ...]
 
-  debug           Debug ArenaLab
-  release         Release ArenaLab
+  debug           Debug ArenaLab, ArenaCheat, and standalone lab
+  release         Release ArenaLab, ArenaCheat, and standalone lab
   security-lab    ArenaCheat GUI and standalone simulation lab
   arena-cheat      ArenaCheat GUI only
   standalone-lab  Standalone simulation lab only
@@ -13,8 +13,8 @@ Usage: cmake -P build-all.cmake [-- COMPONENT ...]
 Without components, build all executables.
 ]=])
 
-set(default_components debug security-lab release)
-set(valid_components ${default_components} arena-cheat standalone-lab)
+set(default_components debug release)
+set(valid_components ${default_components} security-lab arena-cheat standalone-lab)
 set(components)
 set(read_components FALSE)
 math(EXPR last_argument "${CMAKE_ARGC} - 1")
@@ -37,7 +37,9 @@ if(NOT components)
     set(components ${default_components})
 endif()
 list(REMOVE_DUPLICATES components)
-if("security-lab" IN_LIST components)
+if("debug" IN_LIST components)
+    list(REMOVE_ITEM components security-lab arena-cheat standalone-lab)
+elseif("security-lab" IN_LIST components)
     list(REMOVE_ITEM components arena-cheat standalone-lab)
 endif()
 
@@ -46,15 +48,21 @@ if("$ENV{CMAKE_BUILD_PARALLEL_LEVEL}" STREQUAL "")
     set(ENV{CMAKE_BUILD_PARALLEL_LEVEL} 4)
 endif()
 
-function(build_component component directory config)
-    cmake_parse_arguments(PARSE_ARGV 3 settings "" "" "OPTIONS;TARGETS")
-    set(output "${repo}/build/${directory}")
+function(build_component component config)
+    cmake_parse_arguments(PARSE_ARGV 2 settings "" "" "TARGETS")
+    set(output "${repo}/build/${config}/intermediate")
     message(STATUS "Building ${component} (${config})")
 
+    set(build_graphics ON)
+    if(component STREQUAL "standalone-lab")
+        set(build_graphics OFF)
+    endif()
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -S "${repo}" -B "${output}"
             "-DCMAKE_BUILD_TYPE=${config}" "-DCMAKE_CONFIGURATION_TYPES=${config}"
-            -DBUILD_TESTING=OFF ${settings_OPTIONS}
+            "-DARENALAB_OUTPUT_ROOT=${repo}/build" -DBUILD_TESTING=OFF
+            "-DARENALAB_BUILD_GAME=${build_graphics}" -DARENALAB_BUILD_SECURITY_LAB=ON
+            "-DARENALAB_BUILD_ARENACHEAT=${build_graphics}"
         COMMAND_ERROR_IS_FATAL ANY
     )
     if(settings_TARGETS)
@@ -68,18 +76,14 @@ endfunction()
 
 foreach(component IN LISTS components)
     if(component STREQUAL "debug")
-        build_component(debug debug-game Debug
-            OPTIONS -DARENALAB_BUILD_GAME=ON -DARENALAB_BUILD_SECURITY_LAB=OFF TARGETS ArenaLab)
+        build_component(debug Debug)
     elseif(component STREQUAL "release")
-        build_component(release release Release
-            OPTIONS -DARENALAB_BUILD_GAME=ON -DARENALAB_BUILD_SECURITY_LAB=OFF TARGETS ArenaLab)
+        build_component(release Release)
     elseif(component STREQUAL "security-lab")
-        build_component(security-lab tools Debug OPTIONS -DARENALAB_BUILD_GAME=OFF -DARENALAB_BUILD_SECURITY_LAB=ON -DARENALAB_BUILD_ARENACHEAT=ON)
+        build_component(security-lab Debug TARGETS ArenaCheat ArenaLabSecurityLab)
     elseif(component STREQUAL "arena-cheat")
-        build_component(arena-cheat tools Debug
-            OPTIONS -DARENALAB_BUILD_GAME=OFF -DARENALAB_BUILD_SECURITY_LAB=ON -DARENALAB_BUILD_ARENACHEAT=ON TARGETS ArenaCheat)
+        build_component(arena-cheat Debug TARGETS ArenaCheat)
     elseif(component STREQUAL "standalone-lab")
-        build_component(standalone-lab tools Debug
-            OPTIONS -DARENALAB_BUILD_GAME=OFF -DARENALAB_BUILD_SECURITY_LAB=ON -DARENALAB_BUILD_ARENACHEAT=OFF TARGETS ArenaLabSecurityLab)
+        build_component(standalone-lab Debug TARGETS ArenaLabSecurityLab)
     endif()
 endforeach()

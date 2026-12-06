@@ -7,11 +7,21 @@ FetchContent_Declare(raylib
 )
 FetchContent_MakeAvailable(raylib)
 
-function(arena_copy_hud_font target)
-    add_custom_command(TARGET ${target} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../assets/AtkinsonHyperlegible-Regular.ttf"
-            "$<TARGET_FILE_DIR:${target}>/AtkinsonHyperlegible-Regular.ttf"
-        VERBATIM
-    )
-endfunction()
+set(arena_asset_source "${CMAKE_CURRENT_LIST_DIR}/../assets")
+set(arena_asset_output "${arena_output_dir}/bin/assets")
+add_custom_command(
+    OUTPUT "${arena_asset_output}/AtkinsonHyperlegible-Regular.ttf"
+           "${arena_asset_output}/AtkinsonHyperlegible-OFL.txt"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${arena_asset_output}"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${arena_asset_source}/AtkinsonHyperlegible-Regular.ttf"
+        "${arena_asset_source}/AtkinsonHyperlegible-OFL.txt"
+        "${arena_asset_output}"
+    DEPENDS "${arena_asset_source}/AtkinsonHyperlegible-Regular.ttf"
+            "${arena_asset_source}/AtkinsonHyperlegible-OFL.txt"
+    VERBATIM
+)
+add_custom_target(arena_assets DEPENDS
+    "${arena_asset_output}/AtkinsonHyperlegible-Regular.ttf"
+    "${arena_asset_output}/AtkinsonHyperlegible-OFL.txt"
+)

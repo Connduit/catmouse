@@ -15,7 +15,7 @@ int main() {
     SetTargetFPS(120);
 
     const std::string fontPath =
-        std::string(GetApplicationDirectory()) + "AtkinsonHyperlegible-Regular.ttf";
+        std::string(GetApplicationDirectory()) + "assets/AtkinsonHyperlegible-Regular.ttf";
     const Font hudFont = LoadFontEx(fontPath.c_str(), 32, nullptr, 0);
     if (hudFont.texture.id != GetFontDefault().texture.id) {
         SetTextureFilter(hudFont.texture, TEXTURE_FILTER_BILINEAR);
