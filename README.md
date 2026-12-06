@@ -88,3 +88,56 @@ a baseline run. Infinite health restores a living player to full health. Infinit
 refills the magazine and clears any reload timer while preserving normal firing logic.
 The console displays the active scenarios and final state. Each overwrite logs the field,
 original and modified values, and a Unix timestamp in milliseconds to standard error.
+
+## Test the running game with ArenaTest
+
+Use a separate Debug game build for live testing. The CMake option defaults to
+off, and Release excludes the endpoint even if the option is enabled.
+`ArenaTest` owns both scenarios. The game accepts individual bounded state
+updates on IPv4 loopback and logs actual changes with their original values,
+new values, and timestamps. Connecting only reads state until you turn on a
+scenario. This interface is for local development sessions.
+
+Build both executables from the repository root:
+
+```sh
+cmake -S . -B build/live-game -DCMAKE_BUILD_TYPE=Debug -DARENALAB_LIVE_TEST=ON
+cmake --build build/live-game --config Debug --parallel
+cmake -S dev -B build/security-lab -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/security-lab --config Debug --parallel
+ctest --test-dir build/live-game -C Debug --output-on-failure
+ctest --test-dir build/security-lab -C Debug --output-on-failure
+```
+
+In a graphical session, start the game in one terminal and the test tool in
+another terminal on the same machine:
+
+```sh
+./build/live-game/ArenaLab --test-port 43851
+```
+
+```sh
+./build/security-lab/ArenaTest --port 43851
+```
+
+With Visual Studio, use
+`build/live-game/Debug/ArenaLab.exe --test-port 43851` and
+`build/security-lab/Debug/ArenaTest.exe --port 43851`. Use the same port in
+both commands. Starting the Debug game without `--test-port` leaves its
+endpoint disabled.
+
+Wait for `Connected to ArenaLab`, then type commands in the ArenaTest
+terminal while the game remains open:
+
+| Command | Effect |
+| --- | --- |
+| `health on` / `health off` | Start or stop restoring the living player's health. |
+| `ammo on` / `ammo off` | Start or stop refilling the magazine and clearing reload timers. |
+| `status` | Read the toggle states and the game's health and ammo. |
+| `quit` | Exit ArenaTest and stop sending writes. |
+
+To see the effect, enable either scenario and return to the game. Stand in
+range of a bot to test health or hold fire to test ammo. The tool reapplies
+values about every 25 ms, so you may see a brief drop before they recover.
+Disable each scenario and verify that damage or ammunition consumption
+persists. An already-dead player completes the normal respawn countdown.

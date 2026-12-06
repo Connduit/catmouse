@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 project(ArenaLab LANGUAGES C CXX)
 
 option(ARENALAB_BUILD_GAME "Build the raylib client" ON)
+option(ARENALAB_LIVE_TEST "Build the local live-test endpoint in Debug only" OFF)
 include(CTest)
 
 add_library(arena_sim src/entity.cpp src/player.cpp src/weapon.cpp src/simulation.cpp)
@@ -20,6 +21,15 @@ if(ARENALAB_BUILD_GAME)
     FetchContent_MakeAvailable(raylib)
     add_executable(ArenaLab src/main.cpp src/input.cpp src/render.cpp)
     target_link_libraries(ArenaLab PRIVATE arena_sim raylib)
+    if(ARENALAB_LIVE_TEST)
+        target_compile_definitions(arena_sim PUBLIC $<$<CONFIG:Debug>:ARENALAB_LIVE_TEST>)
+        target_sources(ArenaLab PRIVATE
+            "$<$<CONFIG:Debug>:dev/live_test_endpoint.cpp;dev/local_socket.cpp>")
+        target_include_directories(ArenaLab PRIVATE $<$<CONFIG:Debug>:${CMAKE_CURRENT_SOURCE_DIR}/dev>)
+        if(WIN32)
+            target_link_libraries(ArenaLab PRIVATE $<$<CONFIG:Debug>:ws2_32>)
+        endif()
+    endif()
     add_custom_command(TARGET ArenaLab POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/assets/AtkinsonHyperlegible-Regular.ttf"

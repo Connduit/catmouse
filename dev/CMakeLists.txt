@@ -10,6 +10,7 @@ elseif(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 
 include(CTest)
+find_package(Threads REQUIRED)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(arena_lab_sim
@@ -25,6 +26,13 @@ target_compile_definitions(arena_lab_sim PUBLIC ARENALAB_SECURITY_HARNESS)
 
 add_executable(ArenaLabSecurityLab main.cpp)
 target_link_libraries(ArenaLabSecurityLab PRIVATE arena_lab_sim)
+
+add_executable(ArenaTest arena_test.cpp local_socket.cpp)
+target_compile_features(ArenaTest PRIVATE cxx_std_20)
+target_link_libraries(ArenaTest PRIVATE Threads::Threads)
+if(WIN32)
+    target_link_libraries(ArenaTest PRIVATE ws2_32)
+endif()
 
 if(BUILD_TESTING)
     add_executable(arena_security_tests ../tests/security_harness_tests.cpp)

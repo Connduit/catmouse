@@ -19,6 +19,9 @@ public:
     float hitIndicator() const { return hitIndicator_; }
 
 private:
+#ifdef ARENALAB_LIVE_TEST
+    friend class LiveTestEndpoint;
+#endif
 #ifdef ARENALAB_SECURITY_HARNESS
     friend class SecurityHarness;
 #endif
