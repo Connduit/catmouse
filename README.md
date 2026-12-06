@@ -104,8 +104,8 @@ Launch from the repository root using the paths for your build.
 | Release ArenaLab | `./build/Release/bin/ArenaLab` | `.\build\Release\bin\ArenaLab.exe` |
 | Release ArenaCheat | `./build/Release/bin/ArenaCheat` | `.\build\Release\bin\ArenaCheat.exe` |
 
-ArenaLab runs on its own. In ArenaCheat, choose **Simulation** to try the
-isolated scenarios or **Live game** to see whether ArenaLab is running.
+ArenaLab runs on its own. Open ArenaCheat to see whether ArenaLab is running.
+Use the standalone lab below for isolated simulation scenarios.
 
 ## Controls
 
@@ -166,18 +166,15 @@ Run `cmake -P build-all.cmake -- debug arena-cheat` to build the game and GUI.
 Open `build/Debug/bin/ArenaCheat` on Linux or
 `build/Debug/bin/ArenaCheat.exe` with Visual Studio.
 
-- **Simulation:** Click **Start simulation**, then toggle **Infinite health** and
-  **Infinite ammunition** independently. The built-in scenario takes fire and
-  shoots continuously. The values shown are from ArenaCheat's own simulation.
-  Stopping the session resets both toggles.
-- **Live game:** Reports whether the ArenaLab executable is running and shows its PID.
-  Detection recognizes ArenaLab built under the standard `build/Debug` and `build/Release` output trees or located next to ArenaCheat. Close the game to see
-  detection clear. This check uses operating-system process metadata only.
-- **Live testing:** Both live controls are unavailable. ArenaLab has no supported
-  live state control interface, and the monitor has no access to game state or
-  process memory. Simulation results apply only to the isolated simulation.
+ArenaCheat opens directly to a read-only Live Game view. It reports whether
+ArenaLab is running and shows its PID. Detection recognizes ArenaLab under
+`build/Debug`, `build/Release`, or next to ArenaCheat. Close the game to see
+detection clear. The monitor uses operating-system process metadata only.
 
-ArenaCheat appends detection transitions and simulation changes to `ArenaCheat.log`
+Live health and ammunition changes are unavailable. ArenaLab exposes no live state
+control interface.
+
+ArenaCheat appends detection transitions to `ArenaCheat.log`
 beside the executable when the directory is writable. A process detection result
 confirms executable identity and presence, with no implication that a gameplay
 experiment ran. On Linux, detection requires readable executable links in `/proc`.
