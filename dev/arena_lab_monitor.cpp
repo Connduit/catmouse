@@ -1,0 +1,145 @@
+#include "arena_lab_monitor.hpp"
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <tlhelp32.h>
+
+#include <memory>
+#endif
+
+#include <algorithm>
+#include <charconv>
+#include <chrono>
+#include <ostream>
+
+namespace arena {
+namespace {
+
+namespace fs = std::filesystem;
+
+#ifdef _WIN32
+constexpr auto executable = L"ArenaLab.exe";
+#else
+constexpr auto executable = "ArenaLab";
+#endif
+
+const char* describe(TargetStatus status) {
+    switch (status) {
+    case TargetStatus::detected: return "detected";
+    case TargetStatus::notRunning: return "not-detected";
+    case TargetStatus::scanUnavailable: return "scan-unavailable";
+    }
+    return "unknown";
+}
+
+} // namespace
+
+ArenaLabMonitor::ArenaLabMonitor(fs::path applicationDirectory, std::ostream& log) : log_(log) {
+    applicationDirectory = applicationDirectory.lexically_normal();
+    if (!applicationDirectory.has_filename()) {
+        applicationDirectory = applicationDirectory.parent_path();
+    }
+    expectedPaths_.push_back(applicationDirectory / executable);
+
+    // Recognize the build script's output with single- and multi-config generators.
+    for (auto directory = applicationDirectory.parent_path(), stop = directory.parent_path();
+         !directory.empty(); directory = directory.parent_path()) {
+        for (const auto* name : {"debug", "release"}) {
+            const auto output = directory / name;
+            expectedPaths_.push_back(output / executable);
+            expectedPaths_.push_back(output / "Debug" / executable);
+            expectedPaths_.push_back(output / "Release" / executable);
+        }
+        if (directory == stop) {
+            break;
+        }
+    }
+}
+
+bool ArenaLabMonitor::isExpectedExecutable(const fs::path& path) const {
+    return std::ranges::any_of(expectedPaths_, [&](const fs::path& expected) {
+        std::error_code error;
+        return fs::equivalent(path, expected, error);
+    });
+}
+
+TargetObservation ArenaLabMonitor::refresh() {
+    const auto result = scan();
+    if (!hasObservation_ || result != previous_) {
+        using namespace std::chrono;
+        const auto timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
+        log_ << "arena-target unix_ms=" << timestamp.count() << " status=" << describe(result.status);
+        if (result.status == TargetStatus::detected) {
+            log_ << " pid=" << result.pid;
+        }
+        log_ << std::endl;
+        previous_ = result;
+        hasObservation_ = true;
+    }
+    return result;
+}
+
+TargetObservation ArenaLabMonitor::scan() const {
+    // Only query executable identity for detection. Hold no process handle between scans.
+    std::uint32_t found{};
+#ifdef _WIN32
+    const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE) {
+        return {TargetStatus::scanUnavailable};
+    }
+    const std::unique_ptr<void, decltype(&CloseHandle)> snapshotOwner(snapshot, CloseHandle);
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof(entry);
+    if (!Process32FirstW(snapshot, &entry)) {
+        return {TargetStatus::scanUnavailable};
+    }
+    do {
+        if (_wcsicmp(entry.szExeFile, executable) != 0) {
+            continue;
+        }
+        const std::unique_ptr<void, decltype(&CloseHandle)> process(
+            OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID), CloseHandle);
+        if (!process) {
+            continue;
+        }
+        std::wstring path(32768, L'\0');
+        auto length = static_cast<DWORD>(path.size());
+        if (QueryFullProcessImageNameW(process.get(), 0, path.data(), &length)) {
+            path.resize(length);
+            if (isExpectedExecutable(path) && (found == 0 || entry.th32ProcessID < found)) {
+                found = entry.th32ProcessID;
+            }
+        }
+    } while (Process32NextW(snapshot, &entry));
+    if (GetLastError() != ERROR_NO_MORE_FILES) {
+        return {TargetStatus::scanUnavailable};
+    }
+#elif defined(__linux__)
+    std::error_code error;
+    fs::directory_iterator entry("/proc", error);
+    const fs::directory_iterator end;
+    for (; !error && entry != end; entry.increment(error)) {
+        const auto name = entry->path().filename().string();
+        std::uint32_t pid{};
+        const auto parsed = std::from_chars(name.data(), name.data() + name.size(), pid);
+        if (parsed.ec != std::errc{} || parsed.ptr != name.data() + name.size()) {
+            continue;
+        }
+        std::error_code linkError;
+        const auto path = fs::read_symlink(entry->path() / "exe", linkError);
+        if (!linkError && path.filename() == executable && isExpectedExecutable(path) &&
+            (found == 0 || pid < found)) {
+            found = pid;
+        }
+    }
+    if (error) {
+        return {TargetStatus::scanUnavailable};
+    }
+#else
+    return {TargetStatus::scanUnavailable};
+#endif
+    return found ? TargetObservation{TargetStatus::detected, found} : TargetObservation{};
+}
+
+} // namespace arena

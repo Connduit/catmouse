@@ -37,7 +37,7 @@ if(ARENALAB_BUILD_ARENACHEAT)
         GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(raylib)
-    add_executable(ArenaCheat arena_cheat.cpp arena_cheat_session.cpp)
+    add_executable(ArenaCheat arena_cheat.cpp arena_cheat_session.cpp arena_lab_monitor.cpp)
     target_link_libraries(ArenaCheat PRIVATE arena_lab_sim raylib)
     if(WIN32)
         if(MSVC)

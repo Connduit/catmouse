@@ -1,7 +1,9 @@
 #include "arena_cheat_session.hpp"
+#include "arena_lab_monitor.hpp"
 
 #include <raylib.h>
 
+#include <fstream>
 #include <iostream>
 #include <optional>
 #include <string>
@@ -16,7 +18,7 @@ constexpr Color muted{162, 180, 196, 255};
 constexpr Color accent{125, 225, 189, 255};
 
 constexpr Rectangle simulationButton{25, 104, 114, 36};
-constexpr Rectangle debuggerButton{151, 104, 133, 36};
+constexpr Rectangle liveButton{151, 104, 133, 36};
 constexpr Rectangle sessionButton{296, 104, 157, 36};
 constexpr Rectangle healthButton{350, 218, 88, 38};
 constexpr Rectangle ammoButton{350, 296, 88, 38};
@@ -43,33 +45,45 @@ int main() {
         return 1;
     }
     SetTargetFPS(60);
-    const std::string fontPath =
-        std::string(GetApplicationDirectory()) + "AtkinsonHyperlegible-Regular.ttf";
+    const std::string directory = GetApplicationDirectory();
+    const std::string fontPath = directory + "AtkinsonHyperlegible-Regular.ttf";
     const Font font = LoadFontEx(fontPath.c_str(), 32, nullptr, 0);
     if (font.texture.id != GetFontDefault().texture.id) {
         SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
     }
 
+    const std::filesystem::path applicationDirectory(std::u8string(directory.begin(), directory.end()));
+    std::ofstream logFile(applicationDirectory / "ArenaCheat.log", std::ios::app);
+    std::ostream& log = logFile ? logFile : std::clog;
+    arena::ArenaLabMonitor monitor(applicationDirectory, log);
+    arena::TargetObservation target;
+    double nextScan = 0;
     std::optional<arena::ArenaCheatSession> session;
-    bool debuggerMode = false;
+    bool liveMode = false;
     while (!WindowShouldClose()) {
         const bool click = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
         const auto hit = [&](Rectangle bounds) {
             return click && CheckCollisionPointRec(GetMousePosition(), bounds);
         };
         if (hit(simulationButton)) {
-            debuggerMode = false;
+            liveMode = false;
         }
-        if (hit(debuggerButton)) {
-            debuggerMode = true;
+        if (hit(liveButton)) {
+            liveMode = true;
+            nextScan = 0;
             session.reset();
         }
-        if (!debuggerMode && hit(sessionButton)) {
+        if (!liveMode && hit(sessionButton)) {
             if (session) {
                 session.reset();
             } else {
-                session.emplace(std::clog);
+                session.emplace(log);
             }
+        }
+        const double now = GetTime();
+        if (now >= nextScan) {
+            target = monitor.refresh();
+            nextScan = now + 0.5;
         }
         if (session) {
             if (hit(healthButton)) {
@@ -89,29 +103,42 @@ int main() {
         label(font, "ArenaCheat", 24, 21, 34);
         label(font, "ArenaLab scenario tests", 25, 60, 19, muted);
 
-        button(font, simulationButton, "Simulation", true, !debuggerMode);
-        button(font, debuggerButton, "Debugger", true, debuggerMode);
-        button(font, sessionButton, session ? "Stop simulation" : "Start simulation",
-               !debuggerMode, !debuggerMode && !session);
+        button(font, simulationButton, "Simulation", true, !liveMode);
+        button(font, liveButton, "Live game", true, liveMode);
+        button(font, sessionButton, liveMode ? "Read-only" :
+               session ? "Stop simulation" : "Start simulation",
+               !liveMode, !liveMode && !session);
 
-        const char* status = debuggerMode ? "Manual check in ArenaLab. No result recorded." :
-                             session ? "Simulated values only" : "Start a simulated run to use the toggles.";
-        label(font, status, 25, 153, 18, session ? accent : muted);
+        const bool detected = target.status == arena::TargetStatus::detected;
+        if (liveMode) {
+            const char* status = "ArenaLab not detected";
+            if (target.status == arena::TargetStatus::scanUnavailable) {
+                status = "ArenaLab detection unavailable";
+            } else if (detected) {
+                status = TextFormat("ArenaLab running (PID %u)", target.pid);
+            }
+            label(font, status, 25, 147, 18, detected ? accent : muted);
+            label(font, logFile ? "Live testing unavailable" : "Live testing unavailable / log unavailable",
+                  25, 168, 16, muted);
+        } else {
+            label(font, session ? "Simulated values only" : "Start a simulated run to use the toggles.",
+                  25, 153, 18, session ? accent : muted);
+        }
         DrawLine(25, 188, 453, 188, outline);
 
         DrawRectangleRounded({25, 202, 428, 70}, 0.14f, 8, panel);
         DrawRectangleRounded({25, 280, 428, 70}, 0.14f, 8, panel);
         label(font, "Infinite health", 40, 210, 23);
         label(font, session ? TextFormat("HP %d / %d", state.health, state.fullHealth) :
-                    debuggerMode ? "External debugger required" : "HP unavailable",
+                    liveMode ? "Live state changes unavailable" : "HP unavailable",
               40, 239, 17, muted);
         label(font, "Infinite ammunition", 40, 288, 23);
         label(font, session ? TextFormat("Ammo %d / %d  +  %d reserve", state.rounds,
                                          state.capacity, state.reserve) :
-                    debuggerMode ? "External debugger required" : "Ammo unavailable",
+                    liveMode ? "Live state changes unavailable" : "Ammo unavailable",
               40, 317, 17, muted);
-        button(font, healthButton, health ? "On" : "Off", session.has_value(), health);
-        button(font, ammoButton, ammo ? "On" : "Off", session.has_value(), ammo);
+        button(font, healthButton, liveMode ? "N/A" : health ? "On" : "Off", session.has_value(), health);
+        button(font, ammoButton, liveMode ? "N/A" : ammo ? "On" : "Off", session.has_value(), ammo);
         EndDrawing();
     }
     UnloadFont(font);

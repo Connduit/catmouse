@@ -128,16 +128,19 @@ Open `build/security-lab/ArenaCheat` on Linux or
   **Infinite ammunition** independently. The built-in scenario takes fire and
   shoots continuously. The values shown are from ArenaCheat's own simulation.
   Stopping the session resets both toggles.
-- **Debugger:** The two rows identify live checks that require an external
-  debugger and display them as manual. ArenaCheat does not attach to the game,
-  read its state, or report a debugger result.
+- **Live game:** Reports whether the ArenaLab executable is running and shows its PID.
+  Detection recognizes ArenaLab built under the standard sibling `build/debug` and
+  `build/release` directories or located next to ArenaCheat. Close the game to see
+  detection clear. This check uses operating-system process metadata only.
+- **Live testing:** Both live controls are unavailable. ArenaLab has no supported
+  live state control interface, and the monitor has no access to game state or
+  process memory. Simulation results apply only to the isolated simulation.
 
-For a read-only live baseline, launch the Debug ArenaLab executable from Visual
-Studio and use function breakpoints on `arena::Vitality::damage` and
-`arena::Weapon::update`. Let a bot hit you and fire a shot, then inspect the
-health and magazine values as the normal game code updates them. The Debug and
-Release binaries can also be checked using the HUD procedure below. Live state
-modification is unverified.
+ArenaCheat appends detection transitions and simulation changes to `ArenaCheat.log`
+beside the executable when the directory is writable. A process detection result
+confirms executable identity and presence, with no implication that a gameplay
+experiment ran. On Linux, detection requires readable executable links in `/proc`.
+On Windows, the process must permit a limited executable-path query.
 
 ## Gameplay baseline verification
 
