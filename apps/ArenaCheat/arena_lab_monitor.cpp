@@ -44,6 +44,14 @@ const char* describe(MemoryReadStatus status) {
     return "unknown";
 }
 
+// Compare only the transition-relevant fields so the log records state
+// changes (detection, pid, memory read status) rather than every snapshot
+// value update, which would fire on every gameplay tick.
+bool transitionChanged(const TargetObservation& a, const TargetObservation& b) {
+    return a.status != b.status || a.pid != b.pid ||
+           a.memory.status != b.memory.status;
+}
+
 } // namespace
 
 ArenaLabMonitor::ArenaLabMonitor(fs::path applicationDirectory, std::ostream& log) : log_(log) {
@@ -81,7 +89,7 @@ bool ArenaLabMonitor::isExpectedExecutable(const fs::path& path) const {
 
 TargetObservation ArenaLabMonitor::refresh() {
     const auto result = scan();
-    if (!hasObservation_ || result != previous_) {
+    if (!hasObservation_ || transitionChanged(result, previous_)) {
         using namespace std::chrono;
         const auto timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
         log_ << "arena-target unix_ms=" << timestamp.count() << " status=" << describe(result.status);

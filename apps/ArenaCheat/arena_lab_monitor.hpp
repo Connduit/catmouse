@@ -15,8 +15,6 @@ struct TargetObservation {
     TargetStatus status{TargetStatus::notRunning};
     std::uint32_t pid{};
     MemoryReadResult memory{};
-
-    bool operator==(const TargetObservation&) const = default;
 };
 
 class ArenaLabMonitor {
