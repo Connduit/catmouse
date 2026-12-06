@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstring>
 #include <fstream>
 #include <string>
@@ -51,6 +52,14 @@ bool readMemory(HANDLE process, std::uintptr_t remoteAddress, void* dest, std::s
            done == size;
 }
 
+bool writeMemory(HANDLE process, std::uintptr_t remoteAddress, const void* src, std::size_t size) {
+    if (size == 0) return true;
+    SIZE_T done = 0;
+    return WriteProcessMemory(process, reinterpret_cast<LPVOID>(remoteAddress),
+                              src, size, &done) &&
+           done == size;
+}
+
 std::vector<ModuleRange> moduleRanges(HANDLE process,
                                       const std::filesystem::path& expected) {
     std::vector<HMODULE> modules(1024);
@@ -84,13 +93,18 @@ bool readMemory(int memFd, std::uintptr_t remoteAddress, void* dest, std::size_t
     return got == static_cast<ssize_t>(size);
 }
 
+bool writeMemory(int memFd, std::uintptr_t remoteAddress, const void* src, std::size_t size) {
+    if (size == 0) return true;
+    ssize_t wrote = ::pwrite(memFd, src, size, static_cast<off_t>(remoteAddress));
+    return wrote == static_cast<ssize_t>(size);
+}
+
 std::vector<ModuleRange> moduleRanges(std::uint32_t pid,
                                       const std::filesystem::path& expected) {
     std::vector<ModuleRange> ranges;
     std::ifstream maps("/proc/" + std::to_string(pid) + "/maps");
     std::string line;
     while (std::getline(maps, line)) {
-        // Format: start-end perms offset dev inode pathname
         const auto dash = line.find('-');
         if (dash == std::string::npos) continue;
         const auto space = line.find(' ', dash);
@@ -102,7 +116,6 @@ std::vector<ModuleRange> moduleRanges(std::uint32_t pid,
         } catch (...) {
             continue;
         }
-        // Only scan readable segments.
         if (space + 1 >= line.size() || line[space + 1] != 'r') continue;
         const auto pathStart = line.find_first_of("/\\", space);
         if (pathStart == std::string::npos) continue;
@@ -124,8 +137,10 @@ struct ArenaLabMemoryReader::Impl {
     std::uint32_t pid{};
     std::filesystem::path executablePath;
     std::uintptr_t anchorAddress{};
+    std::uintptr_t simulationAddress{};
     SimulationOffsets offsets{};
     bool offsetsReady{};
+    bool writable{};
 };
 
 ArenaLabMemoryReader::ArenaLabMemoryReader() : impl_(std::make_unique<Impl>()) {}
@@ -138,14 +153,28 @@ bool ArenaLabMemoryReader::attach(std::uint32_t pid,
     impl_->pid = pid;
     impl_->executablePath = executablePath;
 #ifdef _WIN32
-    impl_->handle = OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, FALSE, pid);
+    // Try read+write first; fall back to read-only if PROCESS_VM_WRITE is denied.
+    impl_->handle = OpenProcess(PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_QUERY_INFORMATION,
+                                FALSE, pid);
+    if (impl_->handle) {
+        impl_->writable = true;
+    } else {
+        impl_->handle = OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, FALSE, pid);
+        impl_->writable = false;
+    }
     if (!impl_->handle) {
         impl_->pid = 0;
         return false;
     }
 #else
     const std::string path = "/proc/" + std::to_string(pid) + "/mem";
-    impl_->handle = ::open(path.c_str(), O_RDONLY);
+    impl_->handle = ::open(path.c_str(), O_RDWR);
+    if (impl_->handle >= 0) {
+        impl_->writable = true;
+    } else {
+        impl_->handle = ::open(path.c_str(), O_RDONLY);
+        impl_->writable = false;
+    }
     if (impl_->handle < 0) {
         impl_->handle = kInvalidHandle;
         impl_->pid = 0;
@@ -169,11 +198,17 @@ void ArenaLabMemoryReader::detach() {
     impl_->pid = 0;
     impl_->executablePath.clear();
     impl_->anchorAddress = 0;
+    impl_->simulationAddress = 0;
     impl_->offsetsReady = false;
+    impl_->writable = false;
 }
 
 bool ArenaLabMemoryReader::attached() const {
     return impl_->handle != kInvalidHandle && impl_->pid != 0;
+}
+
+bool ArenaLabMemoryReader::writable() const {
+    return impl_->writable && attached();
 }
 
 MemoryReadResult ArenaLabMemoryReader::refresh() {
@@ -194,11 +229,6 @@ MemoryReadResult ArenaLabMemoryReader::refresh() {
     };
 #endif
 
-    // Compute field offsets by laying out a Simulation locally. This is a
-    // member function of ArenaLabMemoryReader, which is a friend of Simulation
-    // (under ARENALAB_SECURITY_HARNESS), so private member access is allowed.
-    // The layout matches ArenaLab's image because both programs compile the
-    // same simulation sources under the same compiler, standard, and ABI.
     if (!impl_->offsetsReady) {
         Simulation sim;
         impl_->offsets.player = reinterpret_cast<std::uintptr_t>(&sim.player_) -
@@ -212,10 +242,6 @@ MemoryReadResult ArenaLabMemoryReader::refresh() {
         impl_->offsetsReady = true;
     }
 
-    // Locate the anchor by scanning the module's readable segments for the
-    // magic bytes. The anchor is a writable global, so it lives in a readable
-    // segment. Verify the version field so coincidental copies of the magic
-    // constant in read-only data are skipped.
     if (impl_->anchorAddress == 0) {
         constexpr std::size_t scanChunk = 8192;
         constexpr std::size_t magicSize = sizeof(arenaLabStateMagic);
@@ -255,6 +281,7 @@ MemoryReadResult ArenaLabMemoryReader::refresh() {
         return result;
     }
     if (anchor.simulationAddress == 0) {
+        impl_->simulationAddress = 0;
         result.status = MemoryReadStatus::simulationUnbound;
         return result;
     }
@@ -262,6 +289,7 @@ MemoryReadResult ArenaLabMemoryReader::refresh() {
         result.status = MemoryReadStatus::readFailed;
         return result;
     }
+    impl_->simulationAddress = anchor.simulationAddress;
 
     const std::uintptr_t simBase = anchor.simulationAddress;
     const auto& off = impl_->offsets;
@@ -307,6 +335,34 @@ MemoryReadResult ArenaLabMemoryReader::refresh() {
 
     result.status = MemoryReadStatus::ok;
     return result;
+}
+
+bool ArenaLabMemoryReader::writePlayerHealth(int health) {
+    if (!writable() || impl_->simulationAddress == 0) return false;
+    const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.player +
+                                offsetof(Player, life) + offsetof(Vitality, health);
+    return writeMemory(impl_->handle, addr, &health, sizeof(health));
+}
+
+bool ArenaLabMemoryReader::writeWeaponRounds(int rounds) {
+    if (!writable() || impl_->simulationAddress == 0) return false;
+    const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.weapon +
+                                offsetof(Weapon, rounds);
+    return writeMemory(impl_->handle, addr, &rounds, sizeof(rounds));
+}
+
+bool ArenaLabMemoryReader::writeWeaponReserve(int reserve) {
+    if (!writable() || impl_->simulationAddress == 0) return false;
+    const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.weapon +
+                                offsetof(Weapon, reserve);
+    return writeMemory(impl_->handle, addr, &reserve, sizeof(reserve));
+}
+
+bool ArenaLabMemoryReader::writeWeaponReloadTime(float time) {
+    if (!writable() || impl_->simulationAddress == 0) return false;
+    const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.weapon +
+                                offsetof(Weapon, reloadTime);
+    return writeMemory(impl_->handle, addr, &time, sizeof(time));
 }
 
 } // namespace arena

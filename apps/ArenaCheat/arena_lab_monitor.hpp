@@ -22,6 +22,12 @@ public:
     ArenaLabMonitor(std::filesystem::path applicationDirectory, std::ostream& log);
     TargetObservation refresh();
 
+    void setInfiniteHealth(bool enabled);
+    bool infiniteHealth() const { return infiniteHealth_; }
+    void setInfiniteAmmo(bool enabled);
+    bool infiniteAmmo() const { return infiniteAmmo_; }
+    bool writerAttached() const;
+
 private:
     TargetObservation scan();
     bool isExpectedExecutable(const std::filesystem::path& path) const;
@@ -33,6 +39,8 @@ private:
     ArenaLabMemoryReader reader_;
     std::uint32_t attachedPid_{};
     std::filesystem::path attachedExecutable_;
+    bool infiniteHealth_{};
+    bool infiniteAmmo_{};
 };
 
 } // namespace arena

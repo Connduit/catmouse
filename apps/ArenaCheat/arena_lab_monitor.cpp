@@ -1,5 +1,8 @@
 #include "arena_lab_monitor.hpp"
 
+#include "entity.hpp"
+#include "weapon.hpp"
+
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -44,9 +47,6 @@ const char* describe(MemoryReadStatus status) {
     return "unknown";
 }
 
-// Compare only the transition-relevant fields so the log records state
-// changes (detection, pid, memory read status) rather than every snapshot
-// value update, which would fire on every gameplay tick.
 bool transitionChanged(const TargetObservation& a, const TargetObservation& b) {
     return a.status != b.status || a.pid != b.pid ||
            a.memory.status != b.memory.status;
@@ -61,7 +61,6 @@ ArenaLabMonitor::ArenaLabMonitor(fs::path applicationDirectory, std::ostream& lo
     }
     expectedPaths_.push_back(applicationDirectory / executable);
 
-    // Resolve the build root for bin/ and bin/<configuration>/ layouts.
     auto buildDirectory = applicationDirectory;
     if (buildDirectory.filename() == "Debug" || buildDirectory.filename() == "Release") {
         buildDirectory = buildDirectory.parent_path();
@@ -101,6 +100,24 @@ TargetObservation ArenaLabMonitor::refresh() {
         hasObservation_ = true;
     }
     return result;
+}
+
+void ArenaLabMonitor::setInfiniteHealth(bool enabled) {
+    if (infiniteHealth_ != enabled) {
+        infiniteHealth_ = enabled;
+        log_ << "arena-write infinite-health=" << (enabled ? "on" : "off") << std::endl;
+    }
+}
+
+void ArenaLabMonitor::setInfiniteAmmo(bool enabled) {
+    if (infiniteAmmo_ != enabled) {
+        infiniteAmmo_ = enabled;
+        log_ << "arena-write infinite-ammo=" << (enabled ? "on" : "off") << std::endl;
+    }
+}
+
+bool ArenaLabMonitor::writerAttached() const {
+    return reader_.writable();
 }
 
 TargetObservation ArenaLabMonitor::scan() {
@@ -171,8 +188,6 @@ TargetObservation ArenaLabMonitor::scan() {
     if (found) {
         result.status = TargetStatus::detected;
         result.pid = found;
-        // Re-attach the reader when the process identity changes so the cached
-        // anchor and module ranges stay valid for the new target.
         if (attachedPid_ != found || attachedExecutable_ != foundPath) {
             reader_.detach();
             if (reader_.attach(found, foundPath)) {
@@ -185,6 +200,17 @@ TargetObservation ArenaLabMonitor::scan() {
         }
         if (reader_.attached()) {
             result.memory = reader_.refresh();
+            // Apply live writes when the toggles are on and the read succeeded.
+            if (result.memory.status == MemoryReadStatus::ok) {
+                if (infiniteHealth_) {
+                    reader_.writePlayerHealth(Vitality{}.health);
+                }
+                if (infiniteAmmo_) {
+                    reader_.writeWeaponRounds(Weapon::capacity);
+                    reader_.writeWeaponReserve(Weapon{}.reserve);
+                    reader_.writeWeaponReloadTime(0.0f);
+                }
+            }
         }
     } else if (attachedPid_ != 0) {
         reader_.detach();

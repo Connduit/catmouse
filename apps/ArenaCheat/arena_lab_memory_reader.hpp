@@ -10,11 +10,11 @@
 namespace arena {
 
 enum class MemoryReadStatus {
-    notAttached,         // no process opened
-    anchorMissing,       // anchor magic not found in the module image
-    simulationUnbound,   // anchor found but simulationAddress is 0
-    readFailed,          // reading remote memory failed
-    ok,                  // snapshot populated
+    notAttached,
+    anchorMissing,
+    simulationUnbound,
+    readFailed,
+    ok,
 };
 
 struct ArenaLabSnapshot {
@@ -39,10 +39,9 @@ struct MemoryReadResult {
     ArenaLabSnapshot snapshot{};
 };
 
-// Cross-process memory reader for ArenaLab. Locates the ArenaLabStateAnchor
-// inside the ArenaLab image, then reads live Simulation fields by offset.
-//
-// The reader is read-only. It never writes to the target process.
+// Cross-process memory reader/writer for ArenaLab. Locates the
+// ArenaLabStateAnchor inside the ArenaLab image, then reads (and optionally
+// writes) live Simulation fields by offset.
 class ArenaLabMemoryReader {
 public:
     ArenaLabMemoryReader();
@@ -50,18 +49,20 @@ public:
     ArenaLabMemoryReader(const ArenaLabMemoryReader&) = delete;
     ArenaLabMemoryReader& operator=(const ArenaLabMemoryReader&) = delete;
 
-    // Attach to a running ArenaLab process. executablePath is the resolved path
-    // to the ArenaLab binary in that process; only segments belonging to that
-    // image are scanned for the anchor. Returns false if the process could not
-    // be opened for read access.
     bool attach(std::uint32_t pid, const std::filesystem::path& executablePath);
-
     void detach();
     bool attached() const;
+    // True if the process handle was opened with write access.
+    bool writable() const;
 
-    // Re-read the anchor and snapshot the live Simulation state. The result
-    // status describes why a snapshot could not be produced when it could not.
     MemoryReadResult refresh();
+
+    // Write methods. Require attach() with write access and a prior successful
+    // refresh() that located the anchor and simulation address.
+    bool writePlayerHealth(int health);
+    bool writeWeaponRounds(int rounds);
+    bool writeWeaponReserve(int reserve);
+    bool writeWeaponReloadTime(float time);
 
 private:
     struct Impl;
