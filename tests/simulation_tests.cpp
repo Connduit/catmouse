@@ -19,7 +19,17 @@ void tick(Simulation& simulation, int count, const Command& command = {}) {
     }
 }
 
+#ifdef ARENALAB_SECURITY_HARNESS
+void testSecurityHarness();
+
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string_view(argv[1]) == "--security-harness") {
+        testSecurityHarness();
+        return 0;
+    }
+#else
 int main() {
+#endif
     Simulation walk;
     Simulation sprint;
     tick(walk, 60, {.forward = 1});

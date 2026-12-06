@@ -24,7 +24,6 @@ void render(const Simulation& simulation, Font hudFont) {
     const Camera3D camera{display(player.eye()), display(player.eye() + player.aim()),
                           {0, 1, 0}, 70, CAMERA_PERSPECTIVE};
 
-    BeginDrawing();
     ClearBackground({30, 37, 47, 255});
     BeginMode3D(camera);
     for (const Box& solid : simulation.solids()) {
@@ -95,7 +94,6 @@ void render(const Simulation& simulation, Font hudFont) {
         DrawRectangle(0, 0, width, height, {12, 16, 22, 180});
         drawLabel(label, x - labelWidth(label, 28) / 2, static_cast<float>(y - 14), 28);
     }
-    EndDrawing();
 }
 
 } // namespace arena

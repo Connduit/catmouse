@@ -19,6 +19,9 @@ public:
     float hitIndicator() const { return hitIndicator_; }
 
 private:
+#ifdef ARENALAB_SECURITY_HARNESS
+    friend class SecurityHarness;
+#endif
     void firePlayerShot();
     void attackPlayer(Bot& bot);
 

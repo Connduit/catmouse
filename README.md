@@ -67,3 +67,31 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 - `input.*` buffers raylib input between simulation ticks. `render.*` reads simulation state to draw the arena, camera view, and HUD. `main.cpp` drives both loops.
 
 The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later. Phase 1 has no networking, anti-cheat detection, or external tooling.
+
+## Development security harness
+
+The optional harness provides two controlled scenarios for the local simulation. Both start
+off each session. In an opted-in Debug client, press **F6** to toggle infinite health
+and **F7** to toggle infinite ammunition. The overlay shows each setting independently.
+
+- Infinite health restores a living player to full health around each simulation tick.
+  A player already waiting to respawn finishes the normal countdown.
+- Infinite ammunition refills the magazine and clears any reload timer around each tick.
+  Shots still use normal timing, aiming, hit detection, and damage.
+- Disabling a scenario stops its writes immediately. The next tick starts from the current
+  values. Actual overwrites are logged to standard error with a Unix timestamp in
+  milliseconds, the field name, and its original and modified values.
+
+To build and test the client with the harness on Linux:
+
+```sh
+cmake -S . -B build/security -DCMAKE_BUILD_TYPE=Debug -DARENALAB_SECURITY_HARNESS=ON
+cmake --build build/security --parallel
+ctest --test-dir build/security -C Debug --output-on-failure
+./build/security/ArenaLab
+```
+
+On Windows with Visual Studio, configure with `-DARENALAB_SECURITY_HARNESS=ON` and
+build and test the `Debug` configuration. Add `-DARENALAB_BUILD_GAME=OFF` for
+headless testing on either platform. The option defaults to off. Only the Debug
+configuration can compile the harness, overlay, or test interfaces.
