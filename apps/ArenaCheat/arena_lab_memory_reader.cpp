@@ -34,6 +34,13 @@ struct ModuleRange {
     std::uintptr_t end{};
 };
 
+struct SimulationOffsets {
+    std::size_t player{};
+    std::size_t weapon{};
+    std::size_t bots{};
+    std::size_t hitIndicator{};
+};
+
 #ifdef _WIN32
 bool readMemory(HANDLE process, std::uintptr_t remoteAddress, void* dest, std::size_t size) {
     if (size == 0) return true;
@@ -108,30 +115,6 @@ std::vector<ModuleRange> moduleRanges(std::uint32_t pid,
     return ranges;
 }
 #endif
-
-struct SimulationOffsets {
-    std::size_t player;
-    std::size_t weapon;
-    std::size_t bots;
-    std::size_t hitIndicator;
-};
-
-// Compute field offsets by laying out a Simulation locally. The layout matches
-// ArenaLab's image because both programs compile the same simulation sources
-// (arena_sim / arena_lab_sim) under the same compiler, standard, and ABI.
-SimulationOffsets computeSimulationOffsets() {
-    Simulation sim;
-    SimulationOffsets offsets;
-    offsets.player = reinterpret_cast<std::uintptr_t>(&sim.player_) -
-                     reinterpret_cast<std::uintptr_t>(&sim);
-    offsets.weapon = reinterpret_cast<std::uintptr_t>(&sim.weapon_) -
-                     reinterpret_cast<std::uintptr_t>(&sim);
-    offsets.bots = reinterpret_cast<std::uintptr_t>(&sim.bots_) -
-                   reinterpret_cast<std::uintptr_t>(&sim);
-    offsets.hitIndicator = reinterpret_cast<std::uintptr_t>(&sim.hitIndicator_) -
-                           reinterpret_cast<std::uintptr_t>(&sim);
-    return offsets;
-}
 
 } // namespace
 
@@ -210,8 +193,21 @@ MemoryReadResult ArenaLabMemoryReader::refresh() {
     };
 #endif
 
+    // Compute field offsets by laying out a Simulation locally. This is a
+    // member function of ArenaLabMemoryReader, which is a friend of Simulation
+    // (under ARENALAB_SECURITY_HARNESS), so private member access is allowed.
+    // The layout matches ArenaLab's image because both programs compile the
+    // same simulation sources under the same compiler, standard, and ABI.
     if (!impl_->offsetsReady) {
-        impl_->offsets = computeSimulationOffsets();
+        Simulation sim;
+        impl_->offsets.player = reinterpret_cast<std::uintptr_t>(&sim.player_) -
+                                reinterpret_cast<std::uintptr_t>(&sim);
+        impl_->offsets.weapon = reinterpret_cast<std::uintptr_t>(&sim.weapon_) -
+                                reinterpret_cast<std::uintptr_t>(&sim);
+        impl_->offsets.bots = reinterpret_cast<std::uintptr_t>(&sim.bots_) -
+                              reinterpret_cast<std::uintptr_t>(&sim);
+        impl_->offsets.hitIndicator = reinterpret_cast<std::uintptr_t>(&sim.hitIndicator_) -
+                                      reinterpret_cast<std::uintptr_t>(&sim);
         impl_->offsetsReady = true;
     }
 
