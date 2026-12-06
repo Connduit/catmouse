@@ -68,30 +68,23 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 
 The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later. Phase 1 has no networking, anti-cheat detection, or external tooling.
 
-## Development security harness
+## Standalone development security lab
 
-The optional harness provides two controlled scenarios for the local simulation. Both start
-off each session. In an opted-in Debug client, press **F6** to toggle infinite health
-and **F7** to toggle infinite ammunition. The overlay shows each setting independently.
-
-- Infinite health restores a living player to full health around each simulation tick.
-  A player already waiting to respawn finishes the normal countdown.
-- Infinite ammunition refills the magazine and clears any reload timer around each tick.
-  Shots still use normal timing, aiming, hit detection, and damage.
-- Disabling a scenario stops its writes immediately. The next tick starts from the current
-  values. Actual overwrites are logged to standard error with a Unix timestamp in
-  milliseconds, the field name, and its original and modified values.
-
-To build and test the client with the harness on Linux:
+`ArenaLabSecurityLab` runs a script against its own copy of the ArenaLab simulation.
+Build it from the separate `dev/` CMake project. The game build has no lab target,
+scenario hotkeys, or overlay. The lab has no graphics dependency and does not connect
+to a running game.
 
 ```sh
-cmake -S . -B build/security -DCMAKE_BUILD_TYPE=Debug -DARENALAB_SECURITY_HARNESS=ON
-cmake --build build/security --parallel
-ctest --test-dir build/security -C Debug --output-on-failure
-./build/security/ArenaLab
+cmake -S dev -B build/security-lab -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/security-lab --config Debug --parallel
+ctest --test-dir build/security-lab -C Debug --output-on-failure
+./build/security-lab/ArenaLabSecurityLab --infinite-health --infinite-ammo
 ```
 
-On Windows with Visual Studio, configure with `-DARENALAB_SECURITY_HARNESS=ON` and
-build and test the `Debug` configuration. Add `-DARENALAB_BUILD_GAME=OFF` for
-headless testing on either platform. The option defaults to off. Only the Debug
-configuration can compile the harness, overlay, or test interfaces.
+With Visual Studio, run `build/security-lab/Debug/ArenaLabSecurityLab.exe` after building.
+Both scenarios start off each invocation. Pass either flag independently, or omit both for
+a baseline run. Infinite health restores a living player to full health. Infinite ammunition
+refills the magazine and clears any reload timer while preserving normal firing logic.
+The console displays the active scenarios and final state. Each overwrite logs the field,
+original and modified values, and a Unix timestamp in milliseconds to standard error.

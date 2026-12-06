@@ -4,13 +4,6 @@
 
 #include <string>
 
-#ifdef ARENALAB_SECURITY_HARNESS
-#include "security_harness.hpp"
-#include "security_overlay.hpp"
-
-#include <iostream>
-#endif
-
 int main() {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "ArenaLab");
@@ -30,30 +23,15 @@ int main() {
 
     arena::InputBuffer input;
     arena::Simulation simulation;
-#ifdef ARENALAB_SECURITY_HARNESS
-    arena::SecurityHarness securityHarness(std::clog);
-#endif
     double accumulator = 0;
     while (!WindowShouldClose()) {
         input.sample();
-#ifdef ARENALAB_SECURITY_HARNESS
-        arena::pollSecurityInput(securityHarness);
-#endif
         accumulator += std::min(GetFrameTime(), 0.1f);
         while (accumulator >= arena::Simulation::tickSeconds) {
-#ifdef ARENALAB_SECURITY_HARNESS
-            securityHarness.tick(simulation, input.consume());
-#else
             simulation.tick(input.consume());
-#endif
             accumulator -= arena::Simulation::tickSeconds;
         }
-        BeginDrawing();
         arena::render(simulation, hudFont);
-#ifdef ARENALAB_SECURITY_HARNESS
-        arena::drawSecurityOverlay(securityHarness, hudFont);
-#endif
-        EndDrawing();
     }
     UnloadFont(hudFont);
     EnableCursor();

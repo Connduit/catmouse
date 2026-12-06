@@ -1,12 +1,19 @@
 #include "security_harness.hpp"
 
+#include <cstdlib>
+#include <iostream>
 #include <regex>
 #include <sstream>
 #include <string_view>
 
-void check(bool condition, std::string_view message);
-
 namespace {
+
+void check(bool condition, std::string_view message) {
+    if (!condition) {
+        std::cerr << message << '\n';
+        std::exit(EXIT_FAILURE);
+    }
+}
 
 using namespace arena;
 
@@ -77,7 +84,7 @@ void testInfiniteAmmo() {
 
 } // namespace
 
-void testSecurityHarness() {
+int main() {
     testInfiniteHealth();
     testInfiniteAmmo();
 }
