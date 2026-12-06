@@ -104,8 +104,9 @@ Launch from the repository root using the paths for your build.
 | Release ArenaLab | `./build/Release/bin/ArenaLab` | `.\build\Release\bin\ArenaLab.exe` |
 | Release ArenaCheat | `./build/Release/bin/ArenaCheat` | `.\build\Release\bin\ArenaCheat.exe` |
 
-ArenaLab runs on its own. In ArenaCheat, choose **Simulation** to try the
-isolated scenarios or **Live game** to read live state from a running ArenaLab.
+ArenaLab runs on its own. Open ArenaCheat to monitor a running ArenaLab and read
+its live state from process memory. Use the standalone lab below for isolated
+simulation scenarios.
 
 ## Controls
 
@@ -124,7 +125,7 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 ## Repository layout
 
 - `apps/ArenaLab` owns the input, rendering, and game loop.
-- `apps/ArenaCheat` owns the GUI, process monitor, standalone lab, and cross-process memory reader.
+- `apps/ArenaCheat` owns the live-game monitor GUI, process monitor, standalone lab, and cross-process memory reader.
 - `libs/simulation` owns the game rules and the live-state anchor. The game and development tools compile
   the same sources into separate targets. The harness and memory reader access is enabled only on
   the development variant.
@@ -166,28 +167,25 @@ Run `cmake -P build-all.cmake -- debug arena-cheat` to build the game and GUI.
 Open `build/Debug/bin/ArenaCheat` on Linux or
 `build/Debug/bin/ArenaCheat.exe` with Visual Studio.
 
-- **Simulation:** Click **Start simulation**, then toggle **Infinite health** and
-  **Infinite ammunition** independently. The built-in scenario takes fire and
-  shoots continuously. The values shown are from ArenaCheat's own simulation.
-  Stopping the session resets both toggles.
-- **Live game:** Reports whether the ArenaLab executable is running, shows its PID,
-  and reads live state from ArenaLab's process memory. Detection recognizes
-  ArenaLab built under the standard `build/Debug` and `build/Release` output
-  trees or located next to ArenaCheat. When the live memory read succeeds, the
-  panels show the player's current health, ammunition, position, view angles,
-  alive bot count, and hit indicator. Close the game to see detection clear.
-  See [Memory introspection](#memory-introspection) for details and limitations.
-- **Live testing:** Live write controls remain unavailable. ArenaLab has no
-  supported live state control interface, so the **Infinite health** and
-  **Infinite ammunition** toggles read as `N/A` in live mode. Live memory reads
-  are read-only; ArenaCheat never writes to ArenaLab's process memory.
+ArenaCheat opens directly to a read-only Live Game view. It reports whether
+ArenaLab is running, shows its PID, and reads live state from ArenaLab's process
+memory. Detection recognizes ArenaLab under `build/Debug`, `build/Release`, or
+next to ArenaCheat. When the live memory read succeeds, the panels show the
+player's current health, ammunition, position, view angles, alive bot count, and
+hit indicator. Close the game to see detection clear. See
+[Memory introspection](#memory-introspection) for details and limitations.
 
-ArenaCheat appends detection transitions, simulation changes, and memory read
-status transitions to `ArenaCheat.log` beside the executable when the directory
-is writable. A process detection result confirms executable identity and
-presence, with no implication that a gameplay experiment ran. On Linux,
-detection requires readable executable links in `/proc`. On Windows, the
-process must permit a limited executable-path query.
+Live write controls are unavailable. ArenaLab has no supported live state control
+interface, so ArenaCheat never writes to ArenaLab's process memory. Use the
+[standalone lab](#standalone-development-security-lab) for isolated simulation
+scenarios with infinite health and ammunition.
+
+ArenaCheat appends detection transitions and memory read status transitions to
+`ArenaCheat.log` beside the executable when the directory is writable. A process
+detection result confirms executable identity and presence, with no implication
+that a gameplay experiment ran. On Linux, detection requires readable executable
+links in `/proc`. On Windows, the process must permit a limited executable-path
+query.
 
 ## Memory introspection
 
@@ -201,7 +199,7 @@ construction.
 
 The read is **read-only**. ArenaCheat does not write to ArenaLab's process
 memory. Live write controls (`Infinite health`, `Infinite ammunition`) remain
-unavailable in live mode.
+unavailable.
 
 Limitations:
 
