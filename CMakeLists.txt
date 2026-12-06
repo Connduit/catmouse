@@ -1,37 +1,47 @@
 cmake_minimum_required(VERSION 3.24)
-project(ArenaLab LANGUAGES C CXX)
+project(ArenaLab LANGUAGES CXX)
 
-option(ARENALAB_BUILD_GAME "Build the raylib client" ON)
-include(CTest)
+get_property(multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 
-add_library(arena_sim src/entity.cpp src/player.cpp src/weapon.cpp src/simulation.cpp)
-target_include_directories(arena_sim PUBLIC src)
-target_compile_features(arena_sim PUBLIC cxx_std_20)
-set_target_properties(arena_sim PROPERTIES CXX_EXTENSIONS OFF)
-
-if(ARENALAB_BUILD_GAME)
-    include(FetchContent)
-    set(BUILD_EXAMPLES OFF CACHE BOOL "Build raylib examples")
-    FetchContent_Declare(raylib
-        GIT_REPOSITORY https://github.com/raysan5/raylib.git
-        GIT_TAG 5.5
-        GIT_SHALLOW TRUE
-    )
-    FetchContent_MakeAvailable(raylib)
-    add_executable(ArenaLab src/main.cpp src/input.cpp src/render.cpp)
-    target_link_libraries(ArenaLab PRIVATE arena_sim raylib)
-    add_custom_command(TARGET ArenaLab POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_CURRENT_SOURCE_DIR}/assets/AtkinsonHyperlegible-Regular.ttf"
-            "$<TARGET_FILE_DIR:ArenaLab>/AtkinsonHyperlegible-Regular.ttf"
-        VERBATIM
-    )
-    set_target_properties(ArenaLab PROPERTIES CXX_EXTENSIONS OFF)
+if(NOT multi_config AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build configuration" FORCE)
 endif()
 
+option(ARENALAB_BUILD_GAME "Build ArenaLab" ON)
+set(security_lab_default ON)
+if(NOT multi_config AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(security_lab_default OFF)
+endif()
+option(ARENALAB_BUILD_SECURITY_LAB "Build the Debug-only development tools" ${security_lab_default})
+option(ARENALAB_BUILD_ARENACHEAT "Build the ArenaCheat GUI when development tools are enabled" ON)
+
+if(ARENALAB_BUILD_SECURITY_LAB)
+    if(multi_config)
+        set(CMAKE_CONFIGURATION_TYPES Debug CACHE STRING "Build configuration" FORCE)
+    elseif(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+        message(FATAL_ERROR "Development tools require Debug. Disable ARENALAB_BUILD_SECURITY_LAB for a game-only build.")
+    endif()
+endif()
+
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+
+include(CTest)
+if(ARENALAB_BUILD_GAME OR (ARENALAB_BUILD_SECURITY_LAB AND ARENALAB_BUILD_ARENACHEAT))
+    enable_language(C)
+    include(cmake/Raylib.cmake)
+endif()
+
+add_subdirectory(libs/common)
+add_subdirectory(libs/simulation)
+if(ARENALAB_BUILD_GAME)
+    add_subdirectory(apps/ArenaLab)
+endif()
+if(ARENALAB_BUILD_SECURITY_LAB)
+    add_subdirectory(apps/ArenaCheat)
+endif()
 if(BUILD_TESTING)
-    add_executable(arena_tests tests/simulation_tests.cpp)
-    target_link_libraries(arena_tests PRIVATE arena_sim)
-    set_target_properties(arena_tests PROPERTIES CXX_EXTENSIONS OFF)
-    add_test(NAME arena_simulation COMMAND arena_tests)
+    add_subdirectory(tests)
 endif()

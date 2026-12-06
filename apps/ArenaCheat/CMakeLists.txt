@@ -1,0 +1,17 @@
+add_library(arena_security_harness security_harness.cpp)
+target_include_directories(arena_security_harness PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(arena_security_harness PUBLIC arena_lab_sim)
+
+add_executable(ArenaLabSecurityLab main.cpp)
+target_link_libraries(ArenaLabSecurityLab PRIVATE arena_security_harness)
+
+if(ARENALAB_BUILD_ARENACHEAT)
+    add_executable(ArenaCheat arena_cheat.cpp arena_cheat_session.cpp arena_lab_monitor.cpp)
+    target_link_libraries(ArenaCheat PRIVATE arena_security_harness raylib)
+    if(MSVC)
+        target_link_options(ArenaCheat PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+    elseif(MINGW)
+        target_link_options(ArenaCheat PRIVATE -mwindows)
+    endif()
+    arena_copy_hud_font(ArenaCheat)
+endif()

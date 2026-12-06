@@ -42,17 +42,21 @@ ArenaLabMonitor::ArenaLabMonitor(fs::path applicationDirectory, std::ostream& lo
     }
     expectedPaths_.push_back(applicationDirectory / executable);
 
-    // Recognize the build script's output with single- and multi-config generators.
-    for (auto directory = applicationDirectory.parent_path(), stop = directory.parent_path();
-         !directory.empty(); directory = directory.parent_path()) {
-        for (const auto* name : {"debug", "release"}) {
-            const auto output = directory / name;
-            expectedPaths_.push_back(output / executable);
-            expectedPaths_.push_back(output / "Debug" / executable);
-            expectedPaths_.push_back(output / "Release" / executable);
-        }
-        if (directory == stop) {
-            break;
+    // Resolve the build root for bin/ and bin/<configuration>/ layouts.
+    auto buildDirectory = applicationDirectory;
+    if (buildDirectory.filename() == "Debug" || buildDirectory.filename() == "Release") {
+        buildDirectory = buildDirectory.parent_path();
+    }
+    if (buildDirectory.filename() == "bin") {
+        buildDirectory = buildDirectory.parent_path();
+    }
+    const auto buildRoot = buildDirectory.parent_path();
+    for (const auto* name : {"debug", "debug-game", "release"}) {
+        const auto output = buildRoot / name;
+        for (const auto& binaryDirectory : {output, output / "bin"}) {
+            expectedPaths_.push_back(binaryDirectory / executable);
+            expectedPaths_.push_back(binaryDirectory / "Debug" / executable);
+            expectedPaths_.push_back(binaryDirectory / "Release" / executable);
         }
     }
 }
