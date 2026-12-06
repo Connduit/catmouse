@@ -1,4 +1,4 @@
-#include "arena_test_session.hpp"
+#include "arena_cheat_session.hpp"
 
 #include <raylib.h>
 
@@ -38,7 +38,7 @@ void button(Font font, Rectangle bounds, const char* value, bool enabled, bool h
 
 int main() {
     SetConfigFlags(FLAG_WINDOW_ALWAYS_RUN);
-    InitWindow(478, 370, "ArenaTest");
+    InitWindow(478, 370, "ArenaCheat");
     if (!IsWindowReady()) {
         return 1;
     }
@@ -50,7 +50,7 @@ int main() {
         SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
     }
 
-    std::optional<arena::ArenaTestSession> session;
+    std::optional<arena::ArenaCheatSession> session;
     bool debuggerMode = false;
     while (!WindowShouldClose()) {
         const bool click = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
@@ -86,7 +86,7 @@ int main() {
 
         BeginDrawing();
         ClearBackground(background);
-        label(font, "ArenaTest", 24, 21, 34);
+        label(font, "ArenaCheat", 24, 21, 34);
         label(font, "ArenaLab scenario tests", 25, 60, 19, muted);
 
         button(font, simulationButton, "Simulation", true, !debuggerMode);

@@ -5,8 +5,8 @@ Usage: cmake -P build-all.cmake [-- COMPONENT ...]
 
   debug           Debug ArenaLab
   release         Release ArenaLab
-  security-lab    ArenaTest GUI and standalone simulation lab
-  arena-test      ArenaTest GUI only
+  security-lab    ArenaCheat GUI and standalone simulation lab
+  arena-cheat      ArenaCheat GUI only
   standalone-lab  Standalone simulation lab only
   --help          Show this help
 
@@ -14,7 +14,7 @@ Without components, build all executables.
 ]=])
 
 set(default_components debug security-lab release)
-set(valid_components ${default_components} arena-test standalone-lab)
+set(valid_components ${default_components} arena-cheat standalone-lab)
 set(components)
 set(read_components FALSE)
 math(EXPR last_argument "${CMAKE_ARGC} - 1")
@@ -38,7 +38,7 @@ if(NOT components)
 endif()
 list(REMOVE_DUPLICATES components)
 if("security-lab" IN_LIST components)
-    list(REMOVE_ITEM components arena-test standalone-lab)
+    list(REMOVE_ITEM components arena-cheat standalone-lab)
 endif()
 
 set(repo "${CMAKE_CURRENT_LIST_DIR}")
@@ -71,12 +71,12 @@ foreach(component IN LISTS components)
     elseif(component STREQUAL "release")
         build_component(release release . Release OPTIONS -DARENALAB_BUILD_GAME=ON)
     elseif(component STREQUAL "security-lab")
-        build_component(security-lab security-lab dev Debug OPTIONS -DARENALAB_BUILD_ARENATEST=ON)
-    elseif(component STREQUAL "arena-test")
-        build_component(arena-test security-lab dev Debug
-            OPTIONS -DARENALAB_BUILD_ARENATEST=ON TARGETS ArenaTest)
+        build_component(security-lab security-lab dev Debug OPTIONS -DARENALAB_BUILD_ARENACHEAT=ON)
+    elseif(component STREQUAL "arena-cheat")
+        build_component(arena-cheat security-lab dev Debug
+            OPTIONS -DARENALAB_BUILD_ARENACHEAT=ON TARGETS ArenaCheat)
     elseif(component STREQUAL "standalone-lab")
         build_component(standalone-lab security-lab dev Debug
-            OPTIONS -DARENALAB_BUILD_ARENATEST=OFF TARGETS ArenaLabSecurityLab)
+            OPTIONS -DARENALAB_BUILD_ARENACHEAT=OFF TARGETS ArenaLabSecurityLab)
     endif()
 endforeach()

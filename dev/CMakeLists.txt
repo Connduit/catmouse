@@ -10,7 +10,7 @@ elseif(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 
 include(CTest)
-option(ARENALAB_BUILD_ARENATEST "Build the ArenaTest simulation GUI" ON)
+option(ARENALAB_BUILD_ARENACHEAT "Build the ArenaCheat simulation GUI" ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(arena_lab_sim
@@ -27,7 +27,7 @@ target_compile_definitions(arena_lab_sim PUBLIC ARENALAB_SECURITY_HARNESS)
 add_executable(ArenaLabSecurityLab main.cpp)
 target_link_libraries(ArenaLabSecurityLab PRIVATE arena_lab_sim)
 
-if(ARENALAB_BUILD_ARENATEST)
+if(ARENALAB_BUILD_ARENACHEAT)
     enable_language(C)
     include(FetchContent)
     set(BUILD_EXAMPLES OFF CACHE BOOL "Build raylib examples")
@@ -37,19 +37,19 @@ if(ARENALAB_BUILD_ARENATEST)
         GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(raylib)
-    add_executable(ArenaTest arena_test.cpp arena_test_session.cpp)
-    target_link_libraries(ArenaTest PRIVATE arena_lab_sim raylib)
+    add_executable(ArenaCheat arena_cheat.cpp arena_cheat_session.cpp)
+    target_link_libraries(ArenaCheat PRIVATE arena_lab_sim raylib)
     if(WIN32)
         if(MSVC)
-            target_link_options(ArenaTest PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+            target_link_options(ArenaCheat PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
         elseif(MINGW)
-            target_link_options(ArenaTest PRIVATE -mwindows)
+            target_link_options(ArenaCheat PRIVATE -mwindows)
         endif()
     endif()
-    add_custom_command(TARGET ArenaTest POST_BUILD
+    add_custom_command(TARGET ArenaCheat POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/../assets/AtkinsonHyperlegible-Regular.ttf"
-            "$<TARGET_FILE_DIR:ArenaTest>/AtkinsonHyperlegible-Regular.ttf"
+            "$<TARGET_FILE_DIR:ArenaCheat>/AtkinsonHyperlegible-Regular.ttf"
         VERBATIM
     )
 endif()

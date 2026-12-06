@@ -8,9 +8,9 @@ struct ScenarioState {
     int health, fullHealth, rounds, capacity, reserve;
 };
 
-class ArenaTestSession {
+class ArenaCheatSession {
 public:
-    explicit ArenaTestSession(std::ostream& log);
+    explicit ArenaCheatSession(std::ostream& log);
 
     void advance(double seconds);
     ScenarioState state() const;
