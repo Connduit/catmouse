@@ -41,6 +41,9 @@ if(AIMTRAINER_BUILD_GAME)
     include(FetchContent)
     FetchContent_Declare(SDL2
       URL https://github.com/libsdl-org/SDL/releases/download/release-2.30.9/SDL2-2.30.9.tar.gz)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)  # static SDL: no SDL2.dll to copy next to the exe
+    set(SDL_STATIC ON  CACHE BOOL "" FORCE)
+    set(SDL_TEST   OFF CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(SDL2)
   else()
     find_package(SDL2 REQUIRED CONFIG)
