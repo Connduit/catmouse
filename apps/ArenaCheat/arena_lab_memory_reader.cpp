@@ -328,6 +328,7 @@ MemoryReadResult ArenaLabMemoryReader::refresh() {
     s.playerVelocity = player.velocity;
     s.playerYaw = player.yaw;
     s.playerPitch = player.pitch;
+    s.playerRoll = player.roll;
     s.weaponRounds = weapon.rounds;
     s.weaponReserve = weapon.reserve;
     s.weaponCooldown = weapon.cooldown;

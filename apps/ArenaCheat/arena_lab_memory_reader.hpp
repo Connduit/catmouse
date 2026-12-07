@@ -25,6 +25,7 @@ struct ArenaLabSnapshot {
     Vec3 playerVelocity{};
     float playerYaw{};
     float playerPitch{};
+    float playerRoll{};
     int weaponRounds{};
     int weaponReserve{};
     float weaponCooldown{};

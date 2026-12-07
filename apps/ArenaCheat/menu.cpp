@@ -1,7 +1,6 @@
 #include "menu.hpp"
 
 #include "entity.hpp"
-#include "player.hpp"
 #include "weapon.hpp"
 
 namespace {
@@ -152,7 +151,7 @@ void Menu::drawSnapshot() const {
               25, 400, 16, muted);
         label(font_, TextFormat("Yaw %+.1f  Pitch %+.1f  Roll %+.1f  Bots %d / %d",
                                snapshot.playerYaw * radToDeg, snapshot.playerPitch * radToDeg,
-                               arena::Player::roll * radToDeg,
+                               snapshot.playerRoll * radToDeg,
                                snapshot.botsAlive, snapshot.botsTotal),
               25, 422, 16, muted);
     }

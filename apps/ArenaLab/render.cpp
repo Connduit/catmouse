@@ -68,7 +68,7 @@ void render(const Simulation& simulation, Font hudFont) {
     drawLabel(TextFormat("Vel    %+.2f  %+.2f  %+.2f", player.velocity.x, player.velocity.y,
                          player.velocity.z), 24, 79, 20);
     drawLabel(TextFormat("Yaw %+.1f    Pitch %+.1f    Roll %+.1f",
-                         player.yaw * degrees, player.pitch * degrees, Player::roll * degrees),
+                         player.yaw * degrees, player.pitch * degrees, player.roll * degrees),
               24, 107, 20);
 
     const int width = GetScreenWidth();

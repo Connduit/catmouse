@@ -112,6 +112,7 @@ int main() {
         aim.eyeHeight = simulation.player().eye().y - aim.position.y;
         aim.yaw = simulation.player().yaw;
         aim.pitch = simulation.player().pitch;
+        aim.roll = simulation.player().roll;
         aim.continuous &= simulation.player().life.alive();
         for (std::size_t i = 0; i < simulation.bots().size(); ++i) {
             const auto& bot = simulation.bots()[i];

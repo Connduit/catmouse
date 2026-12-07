@@ -128,10 +128,17 @@ int main() {
     auto sample = frame(1, 0.01, 0.01, 0);
     sample.enemies[0] = target(20);
     sample.eyeHeight = 1.55f;
+    sample.roll = 0.125f;
     expect(publishAimFrames(aimPath, {sample}), "Publish aim telemetry");
     const auto decoded = readAimFrames(aimPath);
     expect(decoded && decoded->front().enemies[0].visible &&
-           decoded->front().eyeHeight == sample.eyeHeight, "Aim telemetry round trip");
+           decoded->front().eyeHeight == sample.eyeHeight && decoded->front().roll == sample.roll,
+           "Aim telemetry round trip");
+    std::ofstream(aimPath) << "arena-aim-v1 " << unixMilliseconds() << " 1\n"
+                          << "1 1 0.01 0 0 0 1.55 0 0 0 0 0 0 1"
+                          << " 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n";
+    const auto legacy = readAimFrames(aimPath);
+    expect(legacy && legacy->front().roll == 0.0f, "Legacy telemetry defaults to zero roll");
     std::ofstream(aimPath) << "arena-aim-v1 " << unixMilliseconds() - 3000 << " 1\n";
     expect(!readAimFrames(aimPath), "Stale telemetry");
     std::ofstream(aimPath) << "arena-aim-v1 " << unixMilliseconds() << " 1\ninvalid\n";

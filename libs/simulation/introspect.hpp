@@ -18,7 +18,7 @@ constexpr char arenaLabStateMagic[16] = {
     '_', 'S', 'T', 'A', 'T', 'E', '1', '\0'
 };
 
-constexpr std::uint32_t arenaLabStateVersion = 1;
+constexpr std::uint32_t arenaLabStateVersion = 2;
 
 struct ArenaLabStateAnchor {
     char tag[16]{};                              // arenaLabStateMagic at runtime

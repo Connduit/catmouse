@@ -132,7 +132,7 @@ when switching back to integrity monitoring.
 ArenaLab publishes a bounded, versioned `ArenaLab.<pid>.aim` snapshot about four
 times a second. Each entry corresponds to a rendered frame and supplies a
 monotonic game-clock timestamp, frame duration, player position and eye height,
-yaw and pitch, raylib mouse deltas, bot centers and line of sight from the
+yaw, pitch, and roll, raylib mouse deltas, bot centers and line of sight from the
 player's eye, and counts of shots and hits resolved by the game during that
 frame. A frame can cover several simulation ticks. Bot visibility is sampled at
 the center of each living bot using the arena's collision geometry. It is an
