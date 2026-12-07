@@ -82,6 +82,10 @@ void Menu::update() {
     if (CheckCollisionPointRec(mouse, ammoButton)) {
         session_.setInfiniteAmmo(!session_.infiniteAmmo());
     }
+    //if (CheckCollisionPointRec(mouse, ammoButton)) {
+    if (true) { // if (aimbot button is toggled...)
+        session_.setAimbot(!session_.aimbot());
+    }
 }
 
 void Menu::draw() const {
@@ -90,7 +94,7 @@ void Menu::draw() const {
     drawHeader();
     drawHealth();
     drawAmmunition();
-    drawAimbotPlaceholder();
+    drawAimbot();
     if (live()) {
         drawSnapshot();
     }
@@ -142,9 +146,13 @@ void Menu::drawAmmunition() const {
     drawToggle(ammoButton, session_.infiniteAmmo());
 }
 
-void Menu::drawAimbotPlaceholder() const {
+void Menu::drawAimbot() const {
+    // TODO: 
+    //const char* value = detected() ? "Ammo live read pending" : "Ammo unavailable";
+    // if (live()) { value = TextFormat("HP %d / %d", target_.memory.snapshot->player.health, arena::Vitality{}.health); }
     drawCard(318, "Aimbot", "Aimbot UI Placeholder");
-    button(font_, aimbotButton, "Unavailable", false, false);
+    drawToggle(aimbotButton, session_.aimbot());
+    //button(font_, aimbotButton, "Unavailable", false, false);
 }
 
 void Menu::drawSnapshot() const {

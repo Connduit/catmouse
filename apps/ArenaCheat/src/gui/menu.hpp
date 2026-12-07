@@ -18,7 +18,7 @@ private:
     void drawHeader() const;
     void drawHealth() const;
     void drawAmmunition() const;
-    void drawAimbotPlaceholder() const;
+    void drawAimbot() const;
     void drawSnapshot() const;
     void drawCard(float y, const char* title, const char* value) const;
     void drawToggle(Rectangle bounds, bool on) const;

@@ -375,8 +375,11 @@ bool ArenaLabMemoryReader::writeYawPitchRoll(float yaw, float pitch, float roll)
     }
     const std::uintptr_t addr_yaw = impl_->simulationAddress + impl_->offsets.player + offsetof(Player, yaw);
     const std::uintptr_t addr_pitch = impl_->simulationAddress + impl_->offsets.player + offsetof(Player, pitch);
+    const std::uintptr_t addr_roll = impl_->simulationAddress + impl_->offsets.player + offsetof(Player, roll);
 
-    return writeMemory(impl_->handle, addr_yaw, &yaw, sizeof(yaw)) && writeMemory(impl_->handle, addr_pitch, &pitch, sizeof(pitch));
+    return writeMemory(impl_->handle, addr_yaw, &yaw, sizeof(yaw)) && 
+           writeMemory(impl_->handle, addr_pitch, &pitch, sizeof(pitch)) && 
+           writeMemory(impl_->handle, addr_roll, &roll, sizeof(roll));
 }
 
 

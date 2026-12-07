@@ -32,7 +32,6 @@ public:
     bool writeWeaponRounds(int rounds);
     bool writeWeaponReserve(int reserve);
     bool writeWeaponReloadTime(float time);
-
     bool writeYawPitchRoll(float yaw, float pitch, float roll);
 
 private:
