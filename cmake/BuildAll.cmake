@@ -50,7 +50,6 @@ if("$ENV{CMAKE_BUILD_PARALLEL_LEVEL}" STREQUAL "")
 endif()
 
 function(build_component component preset)
-    cmake_parse_arguments(PARSE_ARGV 2 settings "" "" "TARGETS")
     message(STATUS "Building ${component} with the ${preset} preset")
 
     execute_process(
@@ -58,11 +57,8 @@ function(build_component component preset)
         WORKING_DIRECTORY "${repo}"
         COMMAND_ERROR_IS_FATAL ANY
     )
-    if(settings_TARGETS)
-        set(target_args --target ${settings_TARGETS})
-    endif()
     execute_process(
-        COMMAND "${CMAKE_COMMAND}" --build --preset "${preset}" ${target_args}
+        COMMAND "${CMAKE_COMMAND}" --build --preset "${preset}" --target ${ARGN}
         WORKING_DIRECTORY "${repo}"
         COMMAND_ERROR_IS_FATAL ANY
     )
@@ -70,12 +66,12 @@ endfunction()
 
 foreach(component IN LISTS components)
     if(component STREQUAL "debug")
-        build_component(debug debug)
+        build_component(debug debug ArenaLab ArenaCheat ArenaAntiCheat)
     elseif(component STREQUAL "release")
-        build_component(release release)
+        build_component(release release ArenaLab ArenaCheat ArenaAntiCheat)
     elseif(component STREQUAL "arena-anticheat")
-        build_component(arena-anticheat debug TARGETS ArenaAntiCheat)
+        build_component(arena-anticheat debug ArenaAntiCheat)
     elseif(component STREQUAL "arena-cheat")
-        build_component(arena-cheat debug TARGETS ArenaCheat)
+        build_component(arena-cheat debug ArenaCheat)
     endif()
 endforeach()

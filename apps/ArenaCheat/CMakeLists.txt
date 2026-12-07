@@ -1,9 +1,3 @@
-if(BUILD_TESTING)
-    add_library(arena_security_harness security_harness.cpp)
-    target_include_directories(arena_security_harness PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_link_libraries(arena_security_harness PUBLIC arena_lab_sim)
-endif()
-
 if(ARENALAB_BUILD_ARENACHEAT)
     add_executable(ArenaCheat arena_cheat.cpp)
     arena_stage_runtime(ArenaCheat)
