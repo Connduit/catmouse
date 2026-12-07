@@ -8,7 +8,7 @@ if(ARENALAB_BUILD_ARENACHEAT OR BUILD_TESTING)
 endif()
 
 if(ARENALAB_BUILD_ARENACHEAT)
-    add_executable(ArenaCheat arena_cheat.cpp arena_lab_monitor.cpp)
+    add_executable(ArenaCheat arena_cheat.cpp arena_lab_monitor.cpp menu.cpp)
     arena_stage_runtime(ArenaCheat)
     target_compile_features(ArenaCheat PRIVATE cxx_std_20)
     target_link_libraries(ArenaCheat PRIVATE raylib arena_memory_reader)
