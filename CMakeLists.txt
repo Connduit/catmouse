@@ -19,7 +19,8 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${arena_output_dir}/bin")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${arena_output_dir}/lib")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${arena_output_dir}/lib")
 set(CMAKE_PDB_OUTPUT_DIRECTORY "${arena_output_dir}/bin")
-set(CMAKE_COMPILE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/pdb/$<CONFIG>")
+# Let each target use its own intermediate directory for compiler PDBs.
+# A shared /Fd path collides when Visual Studio builds targets in parallel.
 
 include(CTest)
 include(cmake/Runtime.cmake)
