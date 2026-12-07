@@ -19,6 +19,7 @@ constexpr Color accent{125, 225, 189, 255};
 
 constexpr Rectangle healthButton{350, 175, 88, 38};
 constexpr Rectangle ammoButton{350, 253, 88, 38};
+constexpr Rectangle aimbotButton{319, 331, 119, 38};
 
 constexpr float radToDeg = 180.0f / 3.14159265f;
 
@@ -50,7 +51,7 @@ const char* describe(arena::MemoryReadStatus status) {
 
 int main() {
     SetConfigFlags(FLAG_WINDOW_ALWAYS_RUN);
-    InitWindow(478, 380, "ArenaCheat");
+    InitWindow(478, 458, "ArenaCheat");
     if (!IsWindowReady()) {
         return 1;
     }
@@ -152,16 +153,21 @@ int main() {
                canWrite ? (monitor.infiniteAmmo() ? "On" : "Off") : "N/A",
                canWrite, monitor.infiniteAmmo());
 
+        DrawRectangleRounded({25, 318, 428, 70}, 0.14f, 8, panel);
+        label(font, "Aimbot", 40, 326, 23);
+        label(font, "UI placeholder", 40, 355, 17, muted);
+        button(font, aimbotButton, "Unavailable", false, false);
+
         if (liveOk) {
             const auto& pos = target.memory.snapshot.playerPosition;
             label(font, TextFormat("Pos %+.2f  %+.2f  %+.2f", pos.x, pos.y, pos.z),
-                  25, 322, 16, muted);
+                  25, 400, 16, muted);
             label(font, TextFormat("Yaw %+.1f  Pitch %+.1f  Bots %d / %d",
                                    target.memory.snapshot.playerYaw * radToDeg,
                                    target.memory.snapshot.playerPitch * radToDeg,
                                    target.memory.snapshot.botsAlive,
                                    target.memory.snapshot.botsTotal),
-                  25, 344, 16, muted);
+                  25, 422, 16, muted);
         }
 
         EndDrawing();
