@@ -58,7 +58,7 @@ bool Menu::detected() const {
 }
 
 bool Menu::live() const {
-    return detected() && target_.memory.status == arena::MemoryReadStatus::ok;
+    return detected() && target_.memory.freshnessAt() == arena::ObservationFreshness::valid;
 }
 
 bool Menu::canWrite() const {
@@ -108,6 +108,8 @@ void Menu::drawHeader() const {
     const char* memoryStatus = "Read-only process detection";
     if (live()) {
         memoryStatus = canWrite() ? "Reading live memory" : "Live memory (read-only)";
+    } else if (target_.memory.freshnessAt() == arena::ObservationFreshness::stale) {
+        memoryStatus = "Live snapshot is stale";
     } else if (detected()) {
         memoryStatus = describe(target_.memory.status);
     }
@@ -122,7 +124,7 @@ void Menu::drawHeader() const {
 void Menu::drawHealth() const {
     const char* value = detected() ? "HP live read pending" : "HP unavailable";
     if (live()) {
-        value = TextFormat("HP %d / %d", target_.memory.snapshot.playerHealth,
+        value = TextFormat("HP %d / %d", target_.memory.snapshot->player.health,
                            arena::Vitality{}.health);
     }
     drawCard(162, "Player health", value);
@@ -132,8 +134,9 @@ void Menu::drawHealth() const {
 void Menu::drawAmmunition() const {
     const char* value = detected() ? "Ammo live read pending" : "Ammo unavailable";
     if (live()) {
-        value = TextFormat("Ammo %d / %d  +  %d reserve", target_.memory.snapshot.weaponRounds,
-                           arena::Weapon::capacity, target_.memory.snapshot.weaponReserve);
+        const auto& weapon = target_.memory.snapshot->weapon;
+        value = TextFormat("Ammo %d / %d  +  %d reserve", weapon.rounds,
+                           arena::Weapon::capacity, weapon.reserve);
     }
     drawCard(240, "Player ammunition", value);
     drawToggle(ammoButton, session_.infiniteAmmo());
@@ -145,14 +148,15 @@ void Menu::drawAimbotPlaceholder() const {
 }
 
 void Menu::drawSnapshot() const {
-    const auto& snapshot = target_.memory.snapshot;
-    const auto& pos = snapshot.playerPosition;
+    const auto& snapshot = *target_.memory.snapshot;
+    const auto& player = snapshot.player;
+    const auto& pos = player.position;
     label(font_, TextFormat("Pos %+.2f  %+.2f  %+.2f", pos.x, pos.y, pos.z),
           25, 400, 16, muted);
     label(font_, TextFormat("Yaw %+.1f  Pitch %+.1f  Roll %+.1f  Bots %d / %d",
-                           snapshot.playerYaw * radToDeg, snapshot.playerPitch * radToDeg,
-                           snapshot.playerRoll * radToDeg,
-                           snapshot.botsAlive, snapshot.botsTotal),
+                           player.yaw * radToDeg, player.pitch * radToDeg,
+                           player.roll * radToDeg,
+                           snapshot.bots.alive, snapshot.bots.total),
           25, 422, 16, muted);
 }
 

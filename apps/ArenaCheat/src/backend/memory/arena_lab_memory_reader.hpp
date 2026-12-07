@@ -1,6 +1,6 @@
 #pragma once
 
-#include "backend/memory_read_result.hpp"
+#include "backend/snapshot/memory_read_result.hpp"
 
 #include <cstdint>
 #include <filesystem>

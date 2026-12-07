@@ -25,7 +25,7 @@ TargetObservation LiveGameSession::refresh() {
         }
         if (reader_.attached()) {
             result.memory = reader_.refresh();
-            if (result.memory.status == MemoryReadStatus::ok) {
+            if (result.memory.freshnessAt() == ObservationFreshness::valid) {
                 if (infiniteHealth_) {
                     applyInfiniteHealth();
                 }

@@ -166,6 +166,21 @@ existing health and ammunition controls with `backend/memory`, while
 `diagnostics` records transitions. See [ArenaCheat resources](apps/ArenaCheat/resources/README.md)
 for the shared font and its runtime location.
 
+### Live snapshots
+
+`ArenaLabMemoryReader` keeps process addresses and handles private. Successful
+reads produce a locally owned snapshot grouped into player, weapon, bot
+statistics, and metadata. The steady-clock timestamp records when the reads
+finished. Successful samples advance the sequence within one attachment,
+starting at 1. The underlying reads happen separately while the game runs,
+so fields may reflect different simulation ticks.
+
+`LiveGameSession` selects the target and passes each read result to the menu.
+Feature toggles remain session settings. A failed read returns a status with
+no snapshot, and a missing or replaced target clears the prior observation.
+A successful observation at least one second old is stale. The GUI hides
+stale and unavailable values and disables their controls.
+
 The automated `arena_memory_reader` test reads the test process's own state.
 It does not verify writes against a separate ArenaLab process.
 

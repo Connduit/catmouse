@@ -140,6 +140,7 @@ struct ArenaLabMemoryReader::Impl {
     std::uintptr_t anchorAddress{};
     std::uintptr_t simulationAddress{};
     SimulationOffsets offsets{};
+    std::uint64_t sequence{};
     bool offsetsReady{};
     bool writable{};
 };
@@ -201,6 +202,7 @@ void ArenaLabMemoryReader::detach() {
     impl_->anchorAddress = 0;
     impl_->simulationAddress = 0;
     impl_->offsetsReady = false;
+    impl_->sequence = 0;
     impl_->writable = false;
 }
 
@@ -321,24 +323,17 @@ MemoryReadResult ArenaLabMemoryReader::refresh() {
         return result;
     }
 
-    ArenaLabSnapshot& s = result.snapshot;
-    s.playerHealth = player.life.health;
-    s.playerAlive = player.life.alive();
-    s.playerRespawnTime = player.life.respawnTime;
-    s.playerPosition = player.position;
-    s.playerVelocity = player.velocity;
-    s.playerYaw = player.yaw;
-    s.playerPitch = player.pitch;
-    s.playerRoll = player.roll;
-    s.weaponRounds = weapon.rounds;
-    s.weaponReserve = weapon.reserve;
-    s.weaponCooldown = weapon.cooldown;
-    s.weaponReloadTime = weapon.reloadTime;
-    s.botsTotal = static_cast<int>(bots.size());
-    s.botsAlive = static_cast<int>(
-        std::count_if(bots.begin(), bots.end(),
-                      [](const Bot& bot) { return bot.life.alive(); }));
-    s.hitIndicator = hitIndicator;
+    const auto observedAt = SnapshotMetadata::Clock::now();
+    const auto alive = std::count_if(bots.begin(), bots.end(),
+                                    [](const Bot& bot) { return bot.life.alive(); });
+    result.snapshot = ArenaLabSnapshot{
+        .player = {player.life.health, player.life.alive(), player.life.respawnTime,
+                   player.position, player.velocity, player.yaw, player.pitch,
+                   player.roll, hitIndicator},
+        .weapon = {weapon.rounds, weapon.reserve, weapon.cooldown, weapon.reloadTime},
+        .bots = {static_cast<int>(alive), static_cast<int>(bots.size())},
+        .metadata = {observedAt, ++impl_->sequence},
+    };
 
     result.status = MemoryReadStatus::ok;
     return result;
