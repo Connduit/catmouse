@@ -93,6 +93,10 @@ int main() {
             if (hit(ammoButton)) {
                 monitor.setInfiniteAmmo(!monitor.infiniteAmmo());
             }
+            if (hit(aimbotButton)) 
+            {
+                //monitor.setAimbot(!monitor.aimbot());
+            }
         }
 
         const char* status = "ArenaLab not detected";
@@ -155,8 +159,17 @@ int main() {
 
         DrawRectangleRounded({25, 318, 428, 70}, 0.14f, 8, panel);
         label(font, "Aimbot", 40, 326, 23);
-        label(font, "UI placeholder", 40, 355, 17, muted);
-        button(font, aimbotButton, "Unavailable", false, false);
+        const char* aimbotText;
+        aimbotText = "Aimbot UI Placeholder";
+        label(font, aimbotText, 40, 355, 17, muted);
+        button(font, aimbotButton, "Unavailable", canWrite, true);
+
+
+        /*
+        button(font, aimbotButton,
+               canWrite ? (monitor.aimbot() ? "On" : "Off") : "N/A",
+               canWrite, monitor.aimbot());
+        */
 
         if (liveOk) {
             const auto& pos = target.memory.snapshot.playerPosition;

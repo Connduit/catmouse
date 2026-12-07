@@ -64,6 +64,8 @@ public:
     bool writeWeaponReserve(int reserve);
     bool writeWeaponReloadTime(float time);
 
+    bool writeYawPitchRoll(float yaw, float pitch, float roll);
+
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
