@@ -1,5 +1,6 @@
 #include "anti_cheat_status.hpp"
 #include "arena_lab_monitor.hpp"
+#include "behavior.hpp"
 #include "integrity.hpp"
 #include "runtime_checks.hpp"
 
@@ -9,6 +10,7 @@
 #include <deque>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 
 namespace {
 
@@ -63,7 +65,17 @@ class Watch {
 public:
     explicit Watch(const std::filesystem::path& directory)
         : log_(directory / "ArenaAntiCheat.log", std::ios::app),
-          monitor_(directory, std::clog), statusPath_(directory / arena::antiCheatStatusFile) {}
+          monitor_(directory, std::clog), statusPath_(directory / arena::antiCheatStatusFile) {
+        const auto configPath = directory / "ArenaAntiCheat.behavior.conf";
+        std::error_code error;
+        if (std::filesystem::exists(configPath, error)) {
+            if (const auto config = arena::loadBehaviorConfig(configPath)) {
+                behaviorConfig_ = *config;
+            } else {
+                record("behavior", "WARN", "Invalid behavior configuration. Using defaults");
+            }
+        }
+    }
 
     void start(double now) {
         active = true;
@@ -139,6 +151,9 @@ public:
             }
             report(modules, changes.finding);
         }
+        if (behaviorEnabled) {
+            updateBehavior();
+        }
         if (checks[health].enabled || checks[ammunition].enabled || checks[lifecycle].enabled) {
             const auto sample = arena::readTelemetry(
                 arena::telemetryPath(target.executable.parent_path(), target.pid));
@@ -164,6 +179,26 @@ public:
         }
     }
 
+    void toggleBehavior() {
+        behaviorEnabled = !behaviorEnabled;
+        resetBehavior();
+        record("behavior", "INFO", behaviorEnabled ? "Behavioral analysis enabled" :
+                                                    "Behavioral analysis disabled");
+    }
+
+    const char* behaviorStatus() const {
+        if (!behaviorEnabled) return "Disabled";
+        if (!active) return "Paused";
+        if (!behaviorAvailable) return "Telemetry unavailable";
+        switch (behaviorSummary.status) {
+        case arena::BehaviorStatus::insufficient: return "Insufficient data";
+        case arena::BehaviorStatus::normal: return "Below suspicion threshold";
+        case arena::BehaviorStatus::suspicious: return "Suspicious window";
+        }
+        return "Telemetry unavailable";
+    }
+
+    auto behaviorSamples() const { return behavior_.totalSamples(); }
     bool logAvailable() const { return static_cast<bool>(log_); }
 
     bool active{};
@@ -173,9 +208,84 @@ public:
     arena::Integrity integrity{arena::Integrity::unchecked};
     std::deque<Event> events;
     std::array<Check, categoryCount> checks;
+    bool behaviorEnabled{true};
+    bool behaviorAvailable{};
+    unsigned behavioralEvents{};
+    arena::BehaviorSummary behaviorSummary;
+    std::deque<Event> recentBehavior;
 
 private:
+    void resetBehavior() {
+        behavior_ = arena::BehaviorAnalyzer(behaviorConfig_);
+        behaviorAvailable = false;
+        behaviorSummary = {};
+        completedBehaviorWindow_ = false;
+    }
+
+    void updateBehavior() {
+        const auto frames = arena::readAimFrames(
+            arena::aimTelemetryPath(target.executable.parent_path(), target.pid));
+        if (!frames) {
+            if (behaviorAvailable) {
+                record("behavior", "INFO", "Aim telemetry unavailable");
+            }
+            behaviorAvailable = false;
+            completedBehaviorWindow_ = false;
+            behaviorSummary = {};
+            behavior_.disconnect();
+            return;
+        }
+        if (!behaviorAvailable) {
+            record("behavior", "INFO", "Aim telemetry available");
+        }
+        behaviorAvailable = true;
+        const std::size_t first = behavior_.totalSamples() ? 0 : frames->size() - 1;
+        for (std::size_t i = first; i < frames->size(); ++i) {
+            const auto epoch = behavior_.continuityEpoch();
+            const auto result = behavior_.ingest((*frames)[i]);
+            if (epoch != behavior_.continuityEpoch()) {
+                completedBehaviorWindow_ = false;
+                behaviorSummary = {};
+            }
+            if (!result) {
+                continue;
+            }
+            completedBehaviorWindow_ = true;
+            behaviorSummary = *result;
+            const bool suspicious = result->status == arena::BehaviorStatus::suspicious;
+            if (suspicious) {
+                ++behavioralEvents;
+                ++violations;
+            }
+            const auto& stats = result->stats;
+            std::ostringstream details;
+            details << "samples=" << stats.samples << " shots=" << stats.shots
+                    << " hits=" << stats.hits << " acquisitions=" << stats.acquisitions
+                    << " switches=" << stats.switches << " tracking=" << stats.trackingRatio
+                    << " peak_deg_s=" << stats.peakSpeed << " score=" << result->score;
+            for (const auto& observation : result->observations) {
+                details << "; " << observation;
+            }
+            const std::string title = suspicious ? "Suspicious aim window" :
+                result->status == arena::BehaviorStatus::normal ? "Aim window below threshold" :
+                                                                  "Aim window had insufficient data";
+            recentBehavior.push_front({title + " | " + std::to_string(result->score) +
+                                        " points, " + std::to_string(stats.hits) + "/" +
+                                        std::to_string(stats.shots) + " hits", suspicious});
+            if (recentBehavior.size() > 4) {
+                recentBehavior.pop_back();
+            }
+            record("behavior", suspicious ? "SUSPICIOUS" : "INFO", title, target.executable,
+                   suspicious ? "Aim evidence below the configured aggregate threshold" : "",
+                   details.str());
+        }
+        if (!completedBehaviorWindow_) {
+            behaviorSummary.stats = behavior_.current().stats;
+        }
+    }
+
     void resetTarget() {
+        resetBehavior();
         integrity = arena::Integrity::unchecked;
         runtime_ = {};
         modules_ = {};
@@ -254,6 +364,9 @@ private:
     std::ofstream log_;
     arena::ArenaLabMonitor monitor_;
     std::filesystem::path statusPath_;
+    arena::BehaviorConfig behaviorConfig_;
+    arena::BehaviorAnalyzer behavior_;
+    bool completedBehaviorWindow_{};
     arena::RuntimeCheck runtime_;
     arena::ModuleCheck modules_;
     arena::ModuleSet trustedRoots_{arena::systemModuleRoots()};
@@ -285,6 +398,9 @@ int main() {
     constexpr Rectangle toggle{473, 27, 190, 42};
     constexpr float rowStart = 213;
     constexpr float rowHeight = 36;
+    constexpr Rectangle tab{24, 640, 248, 31};
+    constexpr Rectangle behaviorToggle{589, 214, 66, 29};
+    bool behaviorTab = false;
     while (!WindowShouldClose()) {
         const double now = GetTime();
         if ((IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
@@ -295,7 +411,13 @@ int main() {
                 watch.start(now);
             }
         }
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), tab)) {
+            behaviorTab = !behaviorTab;
+        } else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && behaviorTab) {
+            if (CheckCollisionPointRec(GetMousePosition(), behaviorToggle)) {
+                watch.toggleBehavior();
+            }
+        } else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             for (int i = 0; i < categoryCount; ++i) {
                 const Rectangle button{589, rowStart + i * rowHeight, 66, 29};
                 if (CheckCollisionPointRec(GetMousePosition(), button)) {
@@ -333,33 +455,85 @@ int main() {
                                static_cast<int>(watch.active ? now - watch.started : 0), watch.violations),
               39, 171, 18, muted);
 
-        for (int i = 0; i < categoryCount; ++i) {
-            const float y = rowStart + i * rowHeight;
-            const auto& check = watch.checks[i];
-            DrawRectangleRounded({24, y, 642, 29}, 0.22f, 8, panel);
-            label(font, names[i], 39, y + 5, 17);
-            const char* status = !check.enabled ? "Disabled" : !watch.active ? "Paused"
-                : i == executable && watch.target.status == arena::TargetStatus::detected
-                    ? describe(watch.integrity) : describe(check.state);
-            label(font, status, 242, y + 6, 16,
-                  check.enabled && watch.active && check.state == arena::CheckState::suspicious
-                      ? ORANGE : muted);
-            label(font, TextFormat("%u", check.count), 552, y + 5, 17);
-            DrawRectangleRounded({589, y, 66, 29}, 0.22f, 8, check.enabled ? accent : muted);
-            label(font, check.enabled ? "On" : "Off", 612, y + 5, 17, background);
-        }
+        if (behaviorTab) {
+            const auto& report = watch.behaviorSummary;
+            const auto& stats = report.stats;
+            const bool hasScore = watch.active && watch.behaviorEnabled && watch.behaviorAvailable &&
+                                  report.status != arena::BehaviorStatus::insufficient;
+            DrawRectangleRounded({24, 209, 642, 216}, 0.12f, 8, panel);
+            label(font, "Behavioral analysis", 39, 218, 21);
+            label(font, watch.behaviorStatus(), 285, 220, 17,
+                  hasScore && report.status == arena::BehaviorStatus::suspicious ? ORANGE : muted);
+            DrawRectangleRounded(behaviorToggle, 0.22f, 8, watch.behaviorEnabled ? accent : muted);
+            label(font, watch.behaviorEnabled ? "On" : "Off", 612, 220, 17, background);
+            label(font, TextFormat("Samples %llu  |  Suspicious windows %u",
+                                   static_cast<unsigned long long>(watch.behaviorSamples()),
+                                   watch.behavioralEvents), 39, 254, 17);
+            label(font, hasScore ? TextFormat("Research score %u / 100", report.score) : "Research score unavailable",
+                  39, 279, 17);
+            label(font, TextFormat("Aim speed %.0f mean / %.0f peak deg/s  |  Peak accel %.0f deg/s^2",
+                                   stats.meanSpeed, stats.peakSpeed, stats.peakAcceleration), 39, 306, 16, muted);
+            label(font, TextFormat("Acquisitions %llu  |  %.0f ms mean  |  Directness %.0f%%  |  Switches %llu",
+                                   static_cast<unsigned long long>(stats.acquisitions),
+                                   stats.meanAcquisitionMs, 100 * stats.meanDirectness,
+                                   static_cast<unsigned long long>(stats.switches)), 39, 331, 16, muted);
+            const auto tracking = stats.trackingSeconds
+                ? std::string(TextFormat("Tracking %.0f%% over %.1fs", 100 * stats.trackingRatio,
+                                         stats.trackingSeconds))
+                : "Tracking unavailable";
+            const auto accuracy = stats.shots
+                ? std::string(TextFormat("Shot accuracy %.0f%% (%llu/%llu)", 100.0 * stats.hits / stats.shots,
+                                         static_cast<unsigned long long>(stats.hits),
+                                         static_cast<unsigned long long>(stats.shots)))
+                : "Shot accuracy unavailable";
+            label(font, (tracking + "  |  " + accuracy).c_str(), 39, 356, 16, muted);
+            label(font, "Headshot data unavailable", 39, 383, 16, muted);
+            float y = 437;
+            BeginScissorMode(25, 436, 639, 192);
+            if (hasScore) {
+                for (const auto& observation : report.observations) {
+                    label(font, observation.c_str(), 38, y, 16, muted);
+                    y += 19;
+                }
+            }
+            label(font, "Recent behavioral events", 25, y + 4, 21);
+            y += 34;
+            for (const auto& event : watch.recentBehavior) {
+                label(font, event.title.c_str(), 25, y, 16, event.warning ? ORANGE : muted);
+                y += 21;
+            }
+            EndScissorMode();
+        } else {
+            for (int i = 0; i < categoryCount; ++i) {
+                const float y = rowStart + i * rowHeight;
+                const auto& check = watch.checks[i];
+                DrawRectangleRounded({24, y, 642, 29}, 0.22f, 8, panel);
+                label(font, names[i], 39, y + 5, 17);
+                const char* status = !check.enabled ? "Disabled" : !watch.active ? "Paused"
+                    : i == executable && watch.target.status == arena::TargetStatus::detected
+                        ? describe(watch.integrity) : describe(check.state);
+                label(font, status, 242, y + 6, 16,
+                      check.enabled && watch.active && check.state == arena::CheckState::suspicious
+                          ? ORANGE : muted);
+                label(font, TextFormat("%u", check.count), 552, y + 5, 17);
+                DrawRectangleRounded({589, y, 66, 29}, 0.22f, 8, check.enabled ? accent : muted);
+                label(font, check.enabled ? "On" : "Off", 612, y + 5, 17, background);
+            }
 
-        label(font, "Recent security events", 25, 443, 22);
-        if (!watch.logAvailable()) {
-            label(font, "Log file unavailable", 489, 446, 17, ORANGE);
+            label(font, "Recent security events", 25, 443, 22);
+            if (!watch.logAvailable()) {
+                label(font, "Log file unavailable", 489, 446, 17, ORANGE);
+            }
+            BeginScissorMode(25, 478, 639, 150);
+            float y = 478;
+            for (const auto& event : watch.events) {
+                label(font, event.title.c_str(), 25, y, 17, event.warning ? ORANGE : muted);
+                y += 26;
+            }
+            EndScissorMode();
         }
-        BeginScissorMode(25, 478, 639, 150);
-        float y = 478;
-        for (const auto& event : watch.events) {
-            label(font, event.title.c_str(), 25, y, 17, event.warning ? ORANGE : muted);
-            y += 26;
-        }
-        EndScissorMode();
+        DrawRectangleRounded(tab, 0.22f, 8, panel);
+        label(font, behaviorTab ? "Show integrity checks" : "Show behavioral analysis", 36, 646, 17, accent);
         EndDrawing();
     }
     watch.stop();

@@ -1,4 +1,4 @@
-#include "gameplay_telemetry.hpp"
+#include "aim_telemetry.hpp"
 #include "input.hpp"
 #include "introspect.hpp"
 #include "render.hpp"
@@ -51,6 +51,10 @@ int main() {
     const auto pid = getpid();
 #endif
     const auto telemetry = arena::telemetryPath(statusPath.parent_path(), pid);
+    const auto aimPath = arena::aimTelemetryPath(statusPath.parent_path(), pid);
+    std::deque<arena::AimFrame> aimFrames;
+    std::uint64_t frameSequence = 0;
+    double nextAimPublication = 0;
     unsigned heartbeatLosses = 0;
     bool heartbeatSeen = false;
     double nextTelemetry = 0;
@@ -87,11 +91,42 @@ int main() {
                 antiCheatStatus = status;
             }
         }
-        input.sample();
-        accumulator += std::min(GetFrameTime(), 0.1f);
+        const auto mouse = input.sample();
+        const float frameTime = GetFrameTime();
+        arena::AimFrame aim;
+        aim.sequence = ++frameSequence;
+        aim.time = now;
+        aim.frameTime = frameTime;
+        aim.mouseX = mouse.x;
+        aim.mouseY = mouse.y;
+        aim.continuous = simulation.player().life.alive();
+        accumulator += std::min(frameTime, 0.1f);
         while (accumulator >= arena::Simulation::tickSeconds) {
-            simulation.tick(input.consume());
+            const auto events = simulation.tick(input.consume());
+            aim.shots += events.shot;
+            aim.hits += events.hit;
+            aim.continuous &= !events.respawned;
             accumulator -= arena::Simulation::tickSeconds;
+        }
+        aim.position = simulation.player().position;
+        aim.eyeHeight = simulation.player().eye().y - aim.position.y;
+        aim.yaw = simulation.player().yaw;
+        aim.pitch = simulation.player().pitch;
+        aim.continuous &= simulation.player().life.alive();
+        for (std::size_t i = 0; i < simulation.bots().size(); ++i) {
+            const auto& bot = simulation.bots()[i];
+            aim.enemies[i] = {(bot.bounds().min + bot.bounds().max) * 0.5f,
+                              simulation.visibleFromPlayer(bot)};
+        }
+        if (arena::validAimFrame(aim)) {
+            if (aimFrames.size() == arena::aimHistoryLimit) {
+                aimFrames.pop_front();
+            }
+            aimFrames.push_back(aim);
+        }
+        if (now >= nextAimPublication && !aimFrames.empty() && aimFrames.back().sequence == frameSequence) {
+            nextAimPublication = now + 0.25;
+            arena::publishAimFrames(aimPath, aimFrames);
         }
         if (now >= nextTelemetry) {
             nextTelemetry = now + 0.25;
@@ -111,6 +146,7 @@ int main() {
 
     std::error_code telemetryError;
     std::filesystem::remove(telemetry, telemetryError);
+    std::filesystem::remove(aimPath, telemetryError);
     UnloadFont(hudFont);
     EnableCursor();
     CloseWindow();

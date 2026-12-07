@@ -36,7 +36,9 @@ int main() {
     check(std::abs(walk.player().position.z - 13.67f) < 0.001f, "Back wall should stop the player");
 
     Simulation shooting;
-    shooting.tick({.fire = true});
+    check(shooting.visibleFromPlayer(shooting.bots()[0]), "Open sightline must be reported");
+    const auto hit = shooting.tick({.fire = true});
+    check(hit.shot && hit.hit, "An actual hitscan hit must report both events");
     check(shooting.bots()[0].life.health == 66 && shooting.weapon().rounds == 11,
           "A clear shot should damage the targeted bot and spend a round");
     tick(shooting, 48, {.fire = true});
@@ -52,7 +54,9 @@ int main() {
     tick(cover, 53, {.strafe = -1});
     tick(cover, 500, {.forward = 1});
     check(std::abs(cover.player().position.z - 1.33f) < 0.001f, "Obstacle should stop movement");
-    cover.tick({.yawDelta = 0.28f, .fire = true});
+    check(!cover.visibleFromPlayer(cover.bots()[0]), "Solid cover must block visibility");
+    const auto miss = cover.tick({.yawDelta = 0.28f, .fire = true});
+    check(miss.shot && !miss.hit, "A blocked shot must only report the shot event");
     check(cover.bots()[0].life.health == 100 && cover.weapon().rounds == 11,
           "Obstacle should occlude the target while the shot spends ammunition");
 

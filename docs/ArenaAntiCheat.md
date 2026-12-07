@@ -114,3 +114,125 @@ as a percentage of one logical core. Both columns include the monitor's GUI.
 These short samples show the incremental cost of monitoring in this setup.
 ArenaLab publishes telemetry in both measurements, so they do not isolate the
 game-side telemetry cost.
+
+## Behavioral analysis
+
+Start ArenaLab and ArenaAntiCheat as above. In ArenaAntiCheat, start monitoring
+and open **Show behavioral analysis**. Its own switch controls analysis
+independently of the integrity checks. The panel shows the session sample count,
+statistics from the most recent completed window, the research score, and recent
+behavioral events. While waiting for the first complete window, it shows
+provisional statistics and an unavailable score. An incomplete or idle window
+can have **Insufficient data** even with a healthy feed. **Telemetry unavailable**
+means the monitor could not read a fresh feed. Counts and events remain visible
+when switching back to integrity monitoring.
+
+### Live telemetry
+
+ArenaLab publishes a bounded, versioned `ArenaLab.<pid>.aim` snapshot about four
+times a second. Each entry corresponds to a rendered frame and supplies a
+monotonic game-clock timestamp, frame duration, player position and eye height,
+yaw and pitch, raylib mouse deltas, bot centers and line of sight from the
+player's eye, and counts of shots and hits resolved by the game during that
+frame. A frame can cover several simulation ticks. Bot visibility is sampled at
+the center of each living bot using the arena's collision geometry. It is an
+occlusion estimate and does not account for partial exposure or the exact
+rendering frustum. The current game uses one hitbox per bot and has no headshot
+event, so the panel displays headshot data as unavailable.
+
+The monitor reads the file only. It deduplicates overlapping batches by
+sequence number. Missing sequences, large frame gaps, and invalid timestamps
+break continuity. Death and respawn break aim derivatives and target tracking.
+A game restart or an analysis toggle starts a new analysis session.
+
+### Measurements and scoring
+
+- **Speed and acceleration.** Compute wrapped yaw and pitch differences using
+  monotonic time deltas. Scale yaw by the cosine of pitch and estimate
+  acceleration from consecutive velocity vectors. Mouse deltas are retained as
+  input context. Derivative peaks alone carry no score.
+- **Acquisition and path.** Follow the nearest visible bot center in the
+  attention cone. Measure time from an off-center observation to entering the
+  lock radius. Directness is net camera displacement divided by total angular
+  travel during acquisition.
+- **Tracking.** Measure the fraction of eligible moving-target time with low
+  angular error and low relative aim velocity while following the same target.
+  Apparently stationary targets provide no tracking evidence.
+- **Switching.** Count acquisitions of a different target. A fast switch also
+  needs a rapid, direct acquisition shortly after alignment with the earlier
+  target.
+- **Accuracy.** Divide hit events by resolved shots over the same window. Mouse
+  button presses during a cooldown or reload are not shots.
+
+The default 12-second windows need at least 120 samples and enough acquisitions,
+moving-target tracking time, or shots to score. Repeated fast direct
+acquisitions contribute 30 points, rapid switches 20, sustained low-error
+tracking 30, and high accuracy 20. A suspicious window requires at least two
+contributing observations and 65 points by default. The log records the window's
+metrics and contributing observations. The 0–100 score is a research heuristic
+and has no probability calibration.
+
+For research, put an optional `ArenaAntiCheat.behavior.conf` beside the monitor
+executable and relaunch it. Use one whitespace-separated key and value per line.
+Omitted settings retain their defaults. Invalid files are logged and fall back
+to defaults. These are all supported keys and default values.
+
+```text
+windowSeconds 12
+minSamples 120
+maxGapSeconds 0.2
+attentionDegrees 30
+lockDegrees 2.5
+fastSeconds 0.14
+snapSpeed 450
+directness 0.92
+minAcquisitions 3
+minSwitches 3
+switchSeconds 0.5
+movingDegreesPerSecond 8
+trackingErrorSpeed 12
+trackingSeconds 1.5
+trackingRatio 0.90
+minShots 12
+accuracyRatio 0.90
+suspiciousScore 65
+```
+
+### Limitations
+
+The thresholds have not been validated against human players. Skilled flicks,
+high sensitivity, close or predictable bots, target overlap, and irregular
+frame timing can skew observations. Nearby targets can swap which center is
+nearest even if the player intended to keep tracking the first target.
+Game-provided telemetry is unauthenticated and can be falsified by a
+compromised game. The research score never triggers enforcement.
+
+Run the synthetic behavioral tests using
+`ctest --preset debug -R arena_anticheat_behavior --output-on-failure`.
+
+For a live baseline, keep the default settings, start monitoring, and play for
+at least three windows. Move between cover, aim normally, fire at bots and into
+open space, and reload. Review the `category="behavior"` entries in
+`ArenaAntiCheat.log`. Count alert windows separately from below-threshold and
+insufficient-data windows. An idle window with insufficient data should not be
+included when estimating an alert rate over scored windows.
+
+### Behavioral verification and overhead
+
+All six automated tests passed on Linux in Debug and Release. A MinGW Debug
+cross-build produced ArenaLab, ArenaAntiCheat, and the behavioral test executable.
+Native Windows execution remains unverified.
+
+In Linux Xvfb runs, both configurations recorded live shots and hits from
+ordinary scripted movement and firing. The toggles were exercised through the
+GUI. Four windows had enough evidence to score, and none was flagged. This
+small scripted baseline is not an estimate of a human-player false-positive
+rate. Only the synthetic fixtures exercised high-scoring aim traces.
+
+In paired eight-second samples with the integrity checks and software-rendered
+GUI running, the Release monitor used 18.5% of one logical core with behavioral
+analysis off and 19.5% with it on, with about 81 MiB RSS in each sample.
+Debug measurements fluctuated from 45.1% off to 42.4% on, with about 82 MiB RSS
+in both samples. The Debug CPU readings are too noisy to isolate an effect.
+ArenaLab collected telemetry in both conditions. Observed snapshots used about
+86–111 KiB on disk, and the comparison does not isolate game-side CPU overhead.

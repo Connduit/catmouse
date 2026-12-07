@@ -13,10 +13,15 @@ struct GameplayLedger {
     int reserve{Weapon{}.reserve};
 };
 
+struct TickEvents {
+    bool shot{}, hit{}, respawned{};
+};
+
 class Simulation {
 public:
     static constexpr double tickSeconds = 1.0 / 120.0;
-    void tick(const Command& command);
+    TickEvents tick(const Command& command);
+    bool visibleFromPlayer(const Bot& bot) const;
 
     const Player& player() const { return player_; }
     const Weapon& weapon() const { return weapon_; }
@@ -30,7 +35,7 @@ private:
     friend class SecurityHarness;
     friend class ArenaLabMemoryReader;
 #endif
-    void firePlayerShot();
+    bool firePlayerShot();
     void attackPlayer(Bot& bot);
 
     Player player_;

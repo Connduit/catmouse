@@ -4,7 +4,7 @@
 
 namespace arena {
 
-void InputBuffer::sample() {
+Vec3 InputBuffer::sample() {
     const Vector2 mouse = GetMouseDelta();
     constexpr float radiansPerPixel = 0.0025f;
     pending_.yawDelta += mouse.x * radiansPerPixel;
@@ -16,6 +16,7 @@ void InputBuffer::sample() {
     pending_.fire = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
     firePressed_ |= IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     pending_.reload |= IsKeyPressed(KEY_R);
+    return {mouse.x, mouse.y, 0};
 }
 
 Command InputBuffer::consume() {

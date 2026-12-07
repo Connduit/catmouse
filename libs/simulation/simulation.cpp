@@ -14,7 +14,8 @@ float worldDistance(const auto& solids, Vec3 origin, Vec3 direction, float range
 
 } // namespace
 
-void Simulation::tick(const Command& command) {
+TickEvents Simulation::tick(const Command& command) {
+    TickEvents events;
     constexpr float dt = static_cast<float>(tickSeconds);
     hitIndicator_ = std::max(0.0f, hitIndicator_ - dt);
     for (Bot& bot : bots_) {
@@ -22,6 +23,7 @@ void Simulation::tick(const Command& command) {
     }
 
     if (player_.life.readyToRespawn(dt)) {
+        events.respawned = true;
         player_ = Player{};
         weapon_ = Weapon{};
         gameplayLedger_ = {};
@@ -30,7 +32,7 @@ void Simulation::tick(const Command& command) {
         }
     }
     if (!player_.life.alive()) {
-        return;
+        return events;
     }
 
     player_.move(command, dt, solids_);
@@ -43,14 +45,16 @@ void Simulation::tick(const Command& command) {
     gameplayLedger_.rounds += transferred;
     if (fired) {
         gameplayLedger_.rounds = std::max(0, gameplayLedger_.rounds - 1);
-        firePlayerShot();
+        events.shot = true;
+        events.hit = firePlayerShot();
     }
     for (Bot& bot : bots_) {
         attackPlayer(bot);
     }
+    return events;
 }
 
-void Simulation::firePlayerShot() {
+bool Simulation::firePlayerShot() {
     const Vec3 origin = player_.eye();
     const Vec3 direction = player_.aim();
     float closest = worldDistance(solids_, origin, direction, Weapon::range);
@@ -69,6 +73,18 @@ void Simulation::firePlayerShot() {
         target->life.damage(Weapon::damage);
         hitIndicator_ = 0.16f;
     }
+    return target != nullptr;
+}
+
+bool Simulation::visibleFromPlayer(const Bot& bot) const {
+    if (!bot.life.alive()) {
+        return false;
+    }
+    const Vec3 eye = player_.eye();
+    const Vec3 offset = (bot.bounds().min + bot.bounds().max) * 0.5f - eye;
+    const float distance = std::hypot(offset.x, offset.y, offset.z);
+    return distance > 0.001f && distance <= Weapon::range &&
+           worldDistance(solids_, eye, offset * (1.0f / distance), distance) >= distance;
 }
 
 void Simulation::attackPlayer(Bot& bot) {

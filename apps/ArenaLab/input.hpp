@@ -6,7 +6,7 @@ namespace arena {
 
 class InputBuffer {
 public:
-    void sample();
+    Vec3 sample();
     Command consume();
 
 private:
