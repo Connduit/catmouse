@@ -27,7 +27,7 @@ ctest --preset release
 
 On Windows, install Visual Studio 2022 with **Desktop development with C++**
 and a Windows SDK. Add `-G "Visual Studio 17 2022" -A x64` to the first configure
-of each preset if needed. Both presets build ArenaLab, ArenaCheat, and the standalone lab.
+of each preset if needed. Both presets build ArenaLab, ArenaCheat, and ArenaAntiCheat.
 
 The build helper and presets use the same layout, with `Debug` or `Release`
 as the configuration directory:
@@ -74,11 +74,10 @@ cmake -P build-all.cmake -- --help
 
 | Component | Output tree | Builds |
 | --- | --- | --- |
-| `debug` | `build/Debug` | ArenaLab, ArenaCheat, and standalone lab |
-| `release` | `build/Release` | ArenaLab, ArenaCheat, and standalone lab |
+| `debug` | `build/Debug` | ArenaLab, ArenaCheat, and ArenaAntiCheat |
+| `release` | `build/Release` | ArenaLab, ArenaCheat, and ArenaAntiCheat |
 | `arena-cheat` | `build/Debug` | ArenaCheat GUI |
-| `standalone-lab` | `build/Debug` | Headless simulation lab |
-| `security-lab` | `build/Debug` | ArenaCheat GUI and standalone lab |
+| `security-lab` | `build/Debug` | Alias for `arena-cheat` |
 
 The helper does not build or run tests. Set `CMAKE_BUILD_PARALLEL_LEVEL` to limit its
 parallel jobs. The root configure options `ARENALAB_BUILD_GAME`,
@@ -105,7 +104,6 @@ Launch from the repository root using the paths for your build.
 | Release ArenaCheat | `./build/Release/bin/ArenaCheat` | `.\build\Release\bin\ArenaCheat.exe` |
 
 ArenaLab runs on its own. Open ArenaCheat to see whether ArenaLab is running.
-Use the standalone lab below for isolated simulation scenarios.
 
 ## Controls
 
@@ -124,7 +122,7 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 ## Repository layout
 
 - `apps/ArenaLab` owns the input, rendering, and game loop.
-- `apps/ArenaCheat` owns the GUI, process monitor, standalone lab, and test harness.
+- `apps/ArenaCheat` owns the GUI and test harness.
 - `libs/simulation` owns the game rules. The game and development tools compile
   the same sources into separate targets. The harness access is enabled only on
   the development variant.
@@ -142,23 +140,13 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 
 The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later. Phase 1 has no networking, anti-cheat detection, or external tooling.
 
-## Standalone development security lab
+## Security harness tests
 
-`ArenaLabSecurityLab` runs a script against its own copy of the ArenaLab simulation.
-Its implementation lives in `apps/ArenaCheat`. The console lab has no graphics
-dependency. It uses an isolated simulation, and it can be built without the game or GUI.
-
-```sh
-cmake -P build-all.cmake -- standalone-lab
-./build/Debug/bin/ArenaLabSecurityLab --infinite-health --infinite-ammo
-```
-
-With Visual Studio, use `build/Debug/bin/ArenaLabSecurityLab.exe`.
-Both scenarios start off each invocation. Pass either flag independently, or omit both for
-a baseline run. Infinite health restores a living player to full health. Infinite ammunition
-refills the magazine and clears any reload timer while preserving normal firing logic.
-The console displays the active scenarios and final state. Each overwrite logs the field,
-original and modified values, and a Unix timestamp in milliseconds to standard error.
+The automated `arena_security_harness` test exercises the infinite-health and
+infinite-ammo scenarios in an isolated simulation. Run it with
+`ctest --preset debug -R arena_security_harness` after building the Debug preset.
+The harness is compiled only when both `BUILD_TESTING` and
+`ARENALAB_BUILD_SECURITY_LAB` are enabled.
 
 ## ArenaCheat GUI
 
@@ -191,7 +179,7 @@ rounds falling when the player fires.
 | --- | --- |
 | Linux Debug and Release gameplay | Both launched under Xvfb, accepted movement and firing, showed 52 health and 8 magazine rounds with 60 in reserve, and exited cleanly. |
 | Automated Linux gameplay regressions | Passed in Debug and Release. |
-| Standalone infinite health and ammunition regressions | Both scenarios passed in the isolated simulation. |
+| Infinite health and ammunition regressions | Both scenarios passed in the isolated simulation. |
 | Live external memory modification | Unverified for both scenarios and build configurations. |
 | Native Windows gameplay | Unverified. |
 
