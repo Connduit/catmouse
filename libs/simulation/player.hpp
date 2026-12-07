@@ -13,6 +13,8 @@ struct Command {
 };
 
 struct Player {
+    static constexpr float roll = 0.0f; // The camera stays upright.
+
     Vec3 position{0, 0, 10};
     Vec3 velocity;
     float yaw{}, pitch{};
