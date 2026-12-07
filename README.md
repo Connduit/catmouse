@@ -103,7 +103,7 @@ Launch from the repository root using the paths for your build.
 | Release ArenaLab | `./build/Release/bin/ArenaLab` | `.\build\Release\bin\ArenaLab.exe` |
 | Release ArenaCheat | `./build/Release/bin/ArenaCheat` | `.\build\Release\bin\ArenaCheat.exe` |
 
-ArenaLab runs on its own. Open ArenaCheat to see whether ArenaLab is running.
+ArenaLab runs on its own. Open ArenaCheat to monitor a running ArenaLab in the Live Game view.
 
 ## Controls
 
@@ -138,7 +138,7 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 - `weapon.*` handles shot timing, ammunition, and reloads. `entity.*` handles bot patrols, health, and respawn timers.
 - `input.*` buffers raylib input between simulation ticks. `render.*` reads simulation state to draw the arena, camera view, and HUD. `main.cpp` drives both loops.
 
-The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later. Phase 1 has no networking, anti-cheat detection, or external tooling.
+The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later.
 
 ## Security harness tests
 
@@ -154,19 +154,19 @@ Run `cmake -P build-all.cmake -- debug arena-cheat` to build the game and GUI.
 Open `build/Debug/bin/ArenaCheat` on Linux or
 `build/Debug/bin/ArenaCheat.exe` with Visual Studio.
 
-ArenaCheat opens directly to a read-only Live Game view. It reports whether
-ArenaLab is running and shows its PID. Detection recognizes ArenaLab under
-`build/Debug`, `build/Release`, or next to ArenaCheat. Close the game to see
-detection clear. The monitor uses operating-system process metadata only.
+ArenaCheat opens directly to the Live Game view. It recognizes ArenaLab under
+`build/Debug`, `build/Release`, or next to ArenaCheat. When the live read
+succeeds, the GUI displays the player's health, ammunition, position, and view
+angles, as well as the bot count.
 
-Live health and ammunition changes are unavailable. ArenaLab exposes no live state
-control interface.
+The infinite health and ammunition toggles require writable access. They
+display `N/A` when access or a live snapshot is unavailable. Use ArenaLab and
+ArenaCheat from the same build configuration and source tree. Live access
+depends on OS permissions and the state layout matching between the programs.
+The GUI logs detection transitions and toggle changes to `ArenaCheat.log`.
 
-ArenaCheat appends detection transitions to `ArenaCheat.log`
-beside the executable when the directory is writable. A process detection result
-confirms executable identity and presence, with no implication that a gameplay
-experiment ran. On Linux, detection requires readable executable links in `/proc`.
-On Windows, the process must permit a limited executable-path query.
+The automated `arena_memory_reader` test reads the test process's own state.
+It does not verify writes against a separate ArenaLab process.
 
 ## Gameplay baseline verification
 

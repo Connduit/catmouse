@@ -1,9 +1,21 @@
 #include "anti_cheat_status.hpp"
 #include "input.hpp"
+#include "introspect.hpp"
 #include "render.hpp"
 #include "simulation.hpp"
 
+#include <algorithm>
 #include <string>
+#include <string_view>
+
+namespace {
+// Live-state anchor published for external readers (ArenaCheat). The anchor is
+// a global so it lives in the ArenaLab image's data segment at a stable
+// address while the game runs.
+volatile arena::ArenaLabStateAnchor g_activeArenaLabState{
+    .versionField = arena::arenaLabStateVersion,
+};
+} // namespace
 
 int main() {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
@@ -29,6 +41,16 @@ int main() {
         std::filesystem::path(std::u8string(directory.begin(), directory.end())) / arena::antiCheatStatusFile;
     auto antiCheatStatus = arena::AntiCheatStatus::unavailable;
     double nextStatusCheck = 0;
+
+    // Publish the anchor so external tools can locate the live Simulation by
+    // scanning this process's image. Cleared on shutdown so readers can tell a
+    // clean exit from a missing process apart.
+    for (std::size_t i = 0; i < sizeof(arena::arenaLabStateMagic); ++i) {
+        g_activeArenaLabState.tag[i] = arena::arenaLabStateMagic[i];
+    }
+    g_activeArenaLabState.simulationAddress =
+        reinterpret_cast<std::uintptr_t>(&simulation);
+
     double accumulator = 0;
     while (!WindowShouldClose()) {
         const double now = GetTime();
@@ -56,6 +78,9 @@ int main() {
         }
         arena::render(simulation, hudFont);
     }
+
+    g_activeArenaLabState.simulationAddress = 0;
+
     UnloadFont(hudFont);
     EnableCursor();
     CloseWindow();

@@ -5,7 +5,7 @@ target_include_directories(arena_sim PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(arena_sim PUBLIC cxx_std_20)
 target_link_libraries(arena_sim PUBLIC arena_common)
 
-if(ARENALAB_BUILD_SECURITY_LAB AND BUILD_TESTING)
+if(ARENALAB_BUILD_SECURITY_LAB AND (BUILD_TESTING OR ARENALAB_BUILD_ARENACHEAT))
     # The lab's private-state access stays out of the library linked into ArenaLab.
     add_library(arena_lab_sim ${simulation_sources})
     target_include_directories(arena_lab_sim PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
