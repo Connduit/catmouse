@@ -24,6 +24,7 @@ void Simulation::tick(const Command& command) {
     if (player_.life.readyToRespawn(dt)) {
         player_ = Player{};
         weapon_ = Weapon{};
+        gameplayLedger_ = {};
         for (Bot& bot : bots_) {
             bot.cooldown = std::max(bot.cooldown, 1.5f);
         }
@@ -33,7 +34,15 @@ void Simulation::tick(const Command& command) {
     }
 
     player_.move(command, dt, solids_);
-    if (weapon_.update(dt, command.fire, command.reload)) {
+    const int oldReserve = weapon_.reserve;
+    const bool fired = weapon_.update(dt, command.fire, command.reload);
+    const auto transferred = static_cast<int>(std::clamp<long long>(
+        static_cast<long long>(oldReserve) - weapon_.reserve, 0,
+        std::min(Weapon::capacity - gameplayLedger_.rounds, gameplayLedger_.reserve)));
+    gameplayLedger_.reserve -= transferred;
+    gameplayLedger_.rounds += transferred;
+    if (fired) {
+        gameplayLedger_.rounds = std::max(0, gameplayLedger_.rounds - 1);
         firePlayerShot();
     }
     for (Bot& bot : bots_) {
@@ -74,6 +83,7 @@ void Simulation::attackPlayer(Bot& bot) {
     }
     if (worldDistance(solids_, origin, offset * (1.0f / distance), distance) >= distance) {
         player_.life.damage(8);
+        gameplayLedger_.health = std::max(0, gameplayLedger_.health - 8);
         bot.cooldown = 1.25f;
     }
 }

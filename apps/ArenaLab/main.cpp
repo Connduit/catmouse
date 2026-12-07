@@ -1,4 +1,4 @@
-#include "anti_cheat_status.hpp"
+#include "gameplay_telemetry.hpp"
 #include "input.hpp"
 #include "introspect.hpp"
 #include "render.hpp"
@@ -7,6 +7,12 @@
 #include <algorithm>
 #include <string>
 #include <string_view>
+
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace {
 // Live-state anchor published for external readers (ArenaCheat). The anchor is
@@ -39,6 +45,15 @@ int main() {
     const std::string directory = GetApplicationDirectory();
     const std::filesystem::path statusPath =
         std::filesystem::path(std::u8string(directory.begin(), directory.end())) / arena::antiCheatStatusFile;
+#ifdef _WIN32
+    const auto pid = _getpid();
+#else
+    const auto pid = getpid();
+#endif
+    const auto telemetry = arena::telemetryPath(statusPath.parent_path(), pid);
+    unsigned heartbeatLosses = 0;
+    bool heartbeatSeen = false;
+    double nextTelemetry = 0;
     auto antiCheatStatus = arena::AntiCheatStatus::unavailable;
     double nextStatusCheck = 0;
 
@@ -59,11 +74,13 @@ int main() {
             const auto status = arena::readAntiCheatStatus(statusPath);
             if (status != antiCheatStatus) {
                 if (status == arena::AntiCheatStatus::monitoring) {
+                    heartbeatSeen = true;
                     TraceLog(LOG_INFO, "ANTICHEAT: Monitoring heartbeat detected");
                 } else if (antiCheatStatus == arena::AntiCheatStatus::monitoring) {
                     if (status == arena::AntiCheatStatus::stopped) {
                         TraceLog(LOG_INFO, "ANTICHEAT: Monitoring stopped");
                     } else {
+                        ++heartbeatLosses;
                         TraceLog(LOG_WARNING, "ANTICHEAT: Monitoring heartbeat lost");
                     }
                 }
@@ -76,11 +93,24 @@ int main() {
             simulation.tick(input.consume());
             accumulator -= arena::Simulation::tickSeconds;
         }
+        if (now >= nextTelemetry) {
+            nextTelemetry = now + 0.25;
+            const auto& ledger = simulation.gameplayLedger();
+            const auto& weapon = simulation.weapon();
+            arena::publishTelemetry(telemetry, {
+                arena::unixMilliseconds(), simulation.player().life.health,
+                weapon.rounds, weapon.reserve, ledger.health, ledger.rounds, ledger.reserve,
+                arena::Vitality{}.health, arena::Weapon::capacity, arena::Weapon{}.reserve,
+                heartbeatLosses, heartbeatSeen,
+            });
+        }
         arena::render(simulation, hudFont);
     }
 
     g_activeArenaLabState.simulationAddress = 0;
 
+    std::error_code telemetryError;
+    std::filesystem::remove(telemetry, telemetryError);
     UnloadFont(hudFont);
     EnableCursor();
     CloseWindow();

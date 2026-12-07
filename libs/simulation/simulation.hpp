@@ -7,6 +7,12 @@
 
 namespace arena {
 
+struct GameplayLedger {
+    int health{Vitality{}.health};
+    int rounds{Weapon::capacity};
+    int reserve{Weapon{}.reserve};
+};
+
 class Simulation {
 public:
     static constexpr double tickSeconds = 1.0 / 120.0;
@@ -17,6 +23,7 @@ public:
     const auto& bots() const { return bots_; }
     const auto& solids() const { return solids_; }
     float hitIndicator() const { return hitIndicator_; }
+    const GameplayLedger& gameplayLedger() const { return gameplayLedger_; }
 
 private:
 #ifdef ARENALAB_SECURITY_HARNESS
@@ -45,6 +52,7 @@ private:
         Box{{-10, 0, 6}, {-7, 1.0f, 8}},
     };
     float hitIndicator_{};
+    GameplayLedger gameplayLedger_;
 };
 
 } // namespace arena
