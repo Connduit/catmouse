@@ -219,8 +219,8 @@ included when estimating an alert rate over scored windows.
 
 ### Behavioral verification and overhead
 
-All six automated tests passed on Linux in Debug and Release. A MinGW Debug
-cross-build produced ArenaLab, ArenaAntiCheat, and the behavioral test executable.
+At the time of behavioral verification, all six tests passed on Linux in Debug
+and Release. A MinGW Debug cross-build produced ArenaLab, ArenaAntiCheat, and the behavioral test executable.
 Native Windows execution remains unverified.
 
 In Linux Xvfb runs, both configurations recorded live shots and hits from

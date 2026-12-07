@@ -9,7 +9,7 @@ endif()
 
 option(ARENALAB_BUILD_ANTICHEAT "Build ArenaAntiCheat" ON)
 option(ARENALAB_BUILD_GAME "Build ArenaLab" ON)
-option(ARENALAB_BUILD_SECURITY_LAB "Enable ArenaCheat and security harness tests" ON)
+option(ARENALAB_BUILD_SECURITY_LAB "Enable ArenaCheat and its memory reader tests" ON)
 option(ARENALAB_BUILD_ARENACHEAT "Build the ArenaCheat GUI when development tools are enabled" ON)
 set(ARENALAB_OUTPUT_ROOT "${CMAKE_BINARY_DIR}" CACHE PATH "Parent directory for configuration artifacts")
 

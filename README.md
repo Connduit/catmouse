@@ -122,10 +122,10 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 ## Repository layout
 
 - `apps/ArenaLab` owns the input, rendering, and game loop.
-- `apps/ArenaCheat` owns the GUI and test harness.
+- `apps/ArenaCheat` owns the GUI and live-game connection.
 - `libs/simulation` owns the game rules. The game and development tools compile
-  the same sources into separate targets. The harness access is enabled only on
-  the development variant.
+  the same sources into separate targets. Private access for the memory reader
+  is enabled only on the development variant.
 - `libs/common` contains the geometry and vector types shared by the simulation
   and its consumers.
 - `tests` contains component-specific regression suites. `assets`, `cmake`, and
@@ -139,14 +139,6 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 - `input.*` buffers raylib input between simulation ticks. `render.*` reads simulation state to draw the arena, camera view, and HUD. `main.cpp` drives both loops.
 
 The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later.
-
-## Security harness tests
-
-The automated `arena_security_harness` test exercises the infinite-health and
-infinite-ammo scenarios in an isolated simulation. Run it with
-`ctest --preset debug -R arena_security_harness` after building the Debug preset.
-The harness is compiled only when both `BUILD_TESTING` and
-`ARENALAB_BUILD_SECURITY_LAB` are enabled.
 
 ## ArenaCheat GUI
 
@@ -179,7 +171,6 @@ rounds falling when the player fires.
 | --- | --- |
 | Linux Debug and Release gameplay | Both launched under Xvfb, accepted movement and firing, showed 52 health and 8 magazine rounds with 60 in reserve, and exited cleanly. |
 | Automated Linux gameplay regressions | Passed in Debug and Release. |
-| Infinite health and ammunition regressions | Both scenarios passed in the isolated simulation. |
 | Live external memory modification | Unverified for both scenarios and build configurations. |
 | Native Windows gameplay | Unverified. |
 

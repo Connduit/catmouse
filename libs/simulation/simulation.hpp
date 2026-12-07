@@ -31,8 +31,7 @@ public:
     const GameplayLedger& gameplayLedger() const { return gameplayLedger_; }
 
 private:
-#ifdef ARENALAB_SECURITY_HARNESS
-    friend class SecurityHarness;
+#ifdef ARENALAB_ENABLE_MEMORY_READER_ACCESS
     friend class ArenaLabMemoryReader;
 #endif
     bool firePlayerShot();
