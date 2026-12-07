@@ -1,44 +1,12 @@
 #pragma once
 
-#include "introspect.hpp"
-#include "math.hpp"
+#include "backend/memory_read_result.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <memory>
 
 namespace arena {
-
-enum class MemoryReadStatus {
-    notAttached,
-    anchorMissing,
-    simulationUnbound,
-    readFailed,
-    ok,
-};
-
-struct ArenaLabSnapshot {
-    int playerHealth{};
-    bool playerAlive{};
-    float playerRespawnTime{};
-    Vec3 playerPosition{};
-    Vec3 playerVelocity{};
-    float playerYaw{};
-    float playerPitch{};
-    float playerRoll{};
-    int weaponRounds{};
-    int weaponReserve{};
-    float weaponCooldown{};
-    float weaponReloadTime{};
-    int botsAlive{};
-    int botsTotal{};
-    float hitIndicator{};
-};
-
-struct MemoryReadResult {
-    MemoryReadStatus status{MemoryReadStatus::notAttached};
-    ArenaLabSnapshot snapshot{};
-};
 
 // Cross-process memory reader/writer for ArenaLab. Locates the
 // ArenaLabStateAnchor inside the ArenaLab image, then reads (and optionally

@@ -1,15 +1,11 @@
 #pragma once
 
-#include "arena_lab_memory_reader.hpp"
+#include "backend/memory/arena_lab_memory_reader.hpp"
+#include "target/arena_lab_target.hpp"
 
-#include <cstdint>
-#include <filesystem>
-#include <iosfwd>
-#include <vector>
+namespace arena::cheat {
 
-namespace arena {
-
-enum class TargetStatus { notRunning, detected, scanUnavailable };
+class SessionLog;
 
 struct TargetObservation {
     TargetStatus status{TargetStatus::notRunning};
@@ -17,9 +13,9 @@ struct TargetObservation {
     MemoryReadResult memory{};
 };
 
-class ArenaLabMonitor {
+class LiveGameSession {
 public:
-    ArenaLabMonitor(std::filesystem::path applicationDirectory, std::ostream& log);
+    LiveGameSession(const std::filesystem::path& applicationDirectory, SessionLog& log);
     TargetObservation refresh();
 
     void setInfiniteHealth(bool enabled);
@@ -29,13 +25,11 @@ public:
     bool writerAttached() const;
 
 private:
-    TargetObservation scan();
-    bool isExpectedExecutable(const std::filesystem::path& path) const;
+    void applyInfiniteHealth();
+    void applyInfiniteAmmo();
 
-    std::vector<std::filesystem::path> expectedPaths_;
-    std::ostream& log_;
-    TargetObservation previous_{};
-    bool hasObservation_{};
+    ArenaLabTarget target_;
+    SessionLog& log_;
     ArenaLabMemoryReader reader_;
     std::uint32_t attachedPid_{};
     std::filesystem::path attachedExecutable_;
@@ -43,4 +37,4 @@ private:
     bool infiniteAmmo_{};
 };
 
-} // namespace arena
+} // namespace arena::cheat

@@ -1,12 +1,12 @@
 #pragma once
 
-#include "arena_lab_monitor.hpp"
+#include "features/live_game_session.hpp"
 
 #include <raylib.h>
 
 class Menu {
 public:
-    Menu(Font font, arena::ArenaLabMonitor& monitor);
+    Menu(Font font, arena::cheat::LiveGameSession& session);
     void run();
 
 private:
@@ -24,7 +24,7 @@ private:
     void drawToggle(Rectangle bounds, bool on) const;
 
     Font font_;
-    arena::ArenaLabMonitor& monitor_;
-    arena::TargetObservation target_;
+    arena::cheat::LiveGameSession& session_;
+    arena::cheat::TargetObservation target_;
     double nextScan_{};
 };

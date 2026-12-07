@@ -156,6 +156,15 @@ display `N/A` when access or a live snapshot is unavailable. Use ArenaLab and
 ArenaCheat from the same build configuration and source tree. Live access
 depends on OS permissions and the state layout matching between the programs.
 The GUI logs detection transitions and toggle changes to `ArenaCheat.log`.
+The Aimbot control is a disabled placeholder. Its display does not indicate
+that an aim experiment ran.
+
+ArenaCheat's entry point is in `apps/ArenaCheat/src/main.cpp`. The `core` module
+owns the window and font lifetime, `gui` draws the Live Game view, and `target`
+finds the ArenaLab executable. The session in `features` coordinates the
+existing health and ammunition controls with `backend/memory`, while
+`diagnostics` records transitions. See [ArenaCheat resources](apps/ArenaCheat/resources/README.md)
+for the shared font and its runtime location.
 
 The automated `arena_memory_reader` test reads the test process's own state.
 It does not verify writes against a separate ArenaLab process.

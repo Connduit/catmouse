@@ -1,5 +1,6 @@
 #include "arena_lab_memory_reader.hpp"
 
+#include "introspect.hpp"
 #include "simulation.hpp"
 
 #ifdef _WIN32

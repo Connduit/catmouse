@@ -1,4 +1,4 @@
-#include "arena_lab_memory_reader.hpp"
+#include "backend/memory/arena_lab_memory_reader.hpp"
 #include "introspect.hpp"
 #include "simulation.hpp"
 

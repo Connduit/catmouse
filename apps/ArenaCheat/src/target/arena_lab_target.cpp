@@ -1,7 +1,4 @@
-#include "arena_lab_monitor.hpp"
-
-#include "entity.hpp"
-#include "weapon.hpp"
+#include "arena_lab_target.hpp"
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -13,10 +10,9 @@
 
 #include <algorithm>
 #include <charconv>
-#include <chrono>
-#include <ostream>
+#include <utility>
 
-namespace arena {
+namespace arena::cheat {
 namespace {
 
 namespace fs = std::filesystem;
@@ -27,34 +23,9 @@ constexpr auto executable = L"ArenaLab.exe";
 constexpr auto executable = "ArenaLab";
 #endif
 
-const char* describe(TargetStatus status) {
-    switch (status) {
-    case TargetStatus::detected: return "detected";
-    case TargetStatus::notRunning: return "not-detected";
-    case TargetStatus::scanUnavailable: return "scan-unavailable";
-    }
-    return "unknown";
-}
-
-const char* describe(MemoryReadStatus status) {
-    switch (status) {
-    case MemoryReadStatus::ok: return "ok";
-    case MemoryReadStatus::notAttached: return "not-attached";
-    case MemoryReadStatus::anchorMissing: return "anchor-missing";
-    case MemoryReadStatus::simulationUnbound: return "simulation-unbound";
-    case MemoryReadStatus::readFailed: return "read-failed";
-    }
-    return "unknown";
-}
-
-bool transitionChanged(const TargetObservation& a, const TargetObservation& b) {
-    return a.status != b.status || a.pid != b.pid ||
-           a.memory.status != b.memory.status;
-}
-
 } // namespace
 
-ArenaLabMonitor::ArenaLabMonitor(fs::path applicationDirectory, std::ostream& log) : log_(log) {
+ArenaLabTarget::ArenaLabTarget(fs::path applicationDirectory) {
     applicationDirectory = applicationDirectory.lexically_normal();
     if (!applicationDirectory.has_filename()) {
         applicationDirectory = applicationDirectory.parent_path();
@@ -79,49 +50,14 @@ ArenaLabMonitor::ArenaLabMonitor(fs::path applicationDirectory, std::ostream& lo
     }
 }
 
-bool ArenaLabMonitor::isExpectedExecutable(const fs::path& path) const {
+bool ArenaLabTarget::isExpectedExecutable(const fs::path& path) const {
     return std::ranges::any_of(expectedPaths_, [&](const fs::path& expected) {
         std::error_code error;
         return fs::equivalent(path, expected, error);
     });
 }
 
-TargetObservation ArenaLabMonitor::refresh() {
-    const auto result = scan();
-    if (!hasObservation_ || transitionChanged(result, previous_)) {
-        using namespace std::chrono;
-        const auto timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
-        log_ << "arena-target unix_ms=" << timestamp.count() << " status=" << describe(result.status);
-        if (result.status == TargetStatus::detected) {
-            log_ << " pid=" << result.pid << " memory=" << describe(result.memory.status);
-        }
-        log_ << std::endl;
-        previous_ = result;
-        hasObservation_ = true;
-    }
-    return result;
-}
-
-void ArenaLabMonitor::setInfiniteHealth(bool enabled) {
-    if (infiniteHealth_ != enabled) {
-        infiniteHealth_ = enabled;
-        log_ << "arena-write infinite-health=" << (enabled ? "on" : "off") << std::endl;
-    }
-}
-
-void ArenaLabMonitor::setInfiniteAmmo(bool enabled) {
-    if (infiniteAmmo_ != enabled) {
-        infiniteAmmo_ = enabled;
-        log_ << "arena-write infinite-ammo=" << (enabled ? "on" : "off") << std::endl;
-    }
-}
-
-bool ArenaLabMonitor::writerAttached() const {
-    return reader_.writable();
-}
-
-TargetObservation ArenaLabMonitor::scan() {
-    TargetObservation result;
+TargetProcess ArenaLabTarget::scan() const {
     std::uint32_t found{};
     fs::path foundPath;
 
@@ -186,39 +122,9 @@ TargetObservation ArenaLabMonitor::scan() {
 #endif
 
     if (found) {
-        result.status = TargetStatus::detected;
-        result.pid = found;
-        if (attachedPid_ != found || attachedExecutable_ != foundPath) {
-            reader_.detach();
-            if (reader_.attach(found, foundPath)) {
-                attachedPid_ = found;
-                attachedExecutable_ = foundPath;
-            } else {
-                attachedPid_ = 0;
-                attachedExecutable_.clear();
-            }
-        }
-        if (reader_.attached()) {
-            result.memory = reader_.refresh();
-            // Apply live writes when the toggles are on and the read succeeded.
-            if (result.memory.status == MemoryReadStatus::ok) {
-                if (infiniteHealth_) {
-                    reader_.writePlayerHealth(Vitality{}.health);
-                }
-                if (infiniteAmmo_) {
-                    reader_.writeWeaponRounds(Weapon::capacity);
-                    reader_.writeWeaponReserve(Weapon{}.reserve);
-                    reader_.writeWeaponReloadTime(0.0f);
-                }
-            }
-        }
-    } else if (attachedPid_ != 0) {
-        reader_.detach();
-        attachedPid_ = 0;
-        attachedExecutable_.clear();
+        return {TargetStatus::detected, found, std::move(foundPath)};
     }
-
-    return result;
+    return {};
 }
 
-} // namespace arena
+} // namespace arena::cheat
