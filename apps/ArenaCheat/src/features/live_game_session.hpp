@@ -22,11 +22,14 @@ public:
     bool infiniteHealth() const { return infiniteHealth_; }
     void setInfiniteAmmo(bool enabled);
     bool infiniteAmmo() const { return infiniteAmmo_; }
+    void setAimbot(bool enabled);
+    bool aimbot() const { return aimbot_; }
     bool writerAttached() const;
 
 private:
     void applyInfiniteHealth();
     void applyInfiniteAmmo();
+    void applyAimbot();
 
     ArenaLabTarget target_;
     SessionLog& log_;
@@ -35,6 +38,7 @@ private:
     std::filesystem::path attachedExecutable_;
     bool infiniteHealth_{};
     bool infiniteAmmo_{};
+    bool aimbot_{};
 };
 
 } // namespace arena::cheat

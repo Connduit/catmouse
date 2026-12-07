@@ -57,6 +57,13 @@ void LiveGameSession::setInfiniteAmmo(bool enabled) {
     }
 }
 
+void LiveGameSession::setAimbot(bool enabled) {
+    if (aimbot_ != enabled) {
+        aimbot_ = enabled;
+        log_.featureChanged("aimbot", enabled);
+    }
+}
+
 bool LiveGameSession::writerAttached() const {
     return reader_.writable();
 }
@@ -69,6 +76,13 @@ void LiveGameSession::applyInfiniteAmmo() {
     reader_.writeWeaponRounds(Weapon::capacity);
     reader_.writeWeaponReserve(Weapon{}.reserve);
     reader_.writeWeaponReloadTime(0.0f);
+}
+
+void LiveGameSession::applyAimbot() {
+
+    // getNearestPlayer()
+    // calcAngle()
+    reader_.writeYawPitchRoll();
 }
 
 } // namespace arena::cheat
