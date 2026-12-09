@@ -82,6 +82,9 @@ void Menu::update() {
     if (CheckCollisionPointRec(mouse, ammoButton)) {
         session_.setInfiniteAmmo(!session_.infiniteAmmo());
     }
+    if (CheckCollisionPointRec(mouse, aimbotButton)) {
+        session_.setAimbot(!session_.aimbot());
+    }
 }
 
 void Menu::draw() const {
@@ -90,7 +93,7 @@ void Menu::draw() const {
     drawHeader();
     drawHealth();
     drawAmmunition();
-    drawAimbotPlaceholder();
+    drawAimbot();
     if (live()) {
         drawSnapshot();
     }
@@ -105,7 +108,7 @@ void Menu::drawHeader() const {
         status = TextFormat("ArenaLab running (PID %u)", target_.pid);
     }
 
-    const char* memoryStatus = "Read-only process detection";
+    const char* memoryStatus = "Read-only process detection"; // TODO: update status
     if (live()) {
         memoryStatus = canWrite() ? "Reading live memory" : "Live memory (read-only)";
     } else if (target_.memory.freshnessAt() == arena::ObservationFreshness::stale) {
@@ -142,9 +145,14 @@ void Menu::drawAmmunition() const {
     drawToggle(ammoButton, session_.infiniteAmmo());
 }
 
-void Menu::drawAimbotPlaceholder() const {
-    drawCard(318, "Aimbot", "Aimbot UI Placeholder");
-    button(font_, aimbotButton, "N/A", false, false);
+void Menu::drawAimbot() const {
+    const char* value = detected() ? "Aimbot disabled" : "Aimbot unavailable";
+    if (live() && session_.aimbot()) // TODO: ? 
+    {
+        value = TextFormat("Aimbot enabled");
+    }
+    drawCard(318, "Aimbot", value);
+    drawToggle(aimbotButton, session_.aimbot());
 }
 
 void Menu::drawSnapshot() const {
