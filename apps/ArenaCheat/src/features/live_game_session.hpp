@@ -1,6 +1,6 @@
 #pragma once
 
-#include "backend/memory/arena_lab_memory_reader.hpp"
+#include "core/memory/arena_lab_memory_reader.hpp"
 #include "target/arena_lab_target.hpp"
 
 namespace arena::cheat {

@@ -162,7 +162,7 @@ that an aim experiment ran.
 ArenaCheat's entry point is in `apps/ArenaCheat/src/main.cpp`. The `core` module
 owns the window and font lifetime, `gui` draws the Live Game view, and `target`
 finds the ArenaLab executable. The session in `features` coordinates the
-existing health and ammunition controls with `backend/memory`, while
+existing health and ammunition controls with `core/memory`, while
 `diagnostics` records transitions. See [ArenaCheat resources](apps/ArenaCheat/resources/README.md)
 for the shared font and its runtime location.
 

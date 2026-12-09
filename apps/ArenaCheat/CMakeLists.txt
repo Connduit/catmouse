@@ -1,5 +1,5 @@
 if(ARENALAB_BUILD_ARENACHEAT OR BUILD_TESTING)
-    add_library(arena_memory_reader src/backend/memory/arena_lab_memory_reader.cpp)
+    add_library(arena_memory_reader src/core/memory/arena_lab_memory_reader.cpp)
     target_include_directories(arena_memory_reader PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(arena_memory_reader PUBLIC arena_lab_sim)
     if(WIN32)
