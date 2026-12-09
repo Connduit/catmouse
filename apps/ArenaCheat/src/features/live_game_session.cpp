@@ -4,8 +4,6 @@
 #include "entity.hpp"
 #include "weapon.hpp"
 
-#include <Windows.h>
-
 namespace arena::cheat {
 
 LiveGameSession::LiveGameSession(const std::filesystem::path& applicationDirectory, SessionLog& log)
@@ -34,9 +32,6 @@ TargetObservation LiveGameSession::refresh() {
                 if (infiniteAmmo_) {
                     applyInfiniteAmmo();
                 }
-                if (aimbot_ && GetAsyncKeyState('V')) {
-                    applyAimbot();
-                }
             }
         }
     } else if (process.status == TargetStatus::notRunning && attachedPid_ != 0) {
@@ -62,13 +57,6 @@ void LiveGameSession::setInfiniteAmmo(bool enabled) {
     }
 }
 
-void LiveGameSession::setAimbot(bool enabled) {
-    if (aimbot_ != enabled) {
-        aimbot_ = enabled;
-        log_.featureChanged("aimbot", enabled);
-    }
-}
-
 bool LiveGameSession::writerAttached() const {
     return reader_.writable();
 }
@@ -81,12 +69,6 @@ void LiveGameSession::applyInfiniteAmmo() {
     reader_.writeWeaponRounds(Weapon::capacity);
     reader_.writeWeaponReserve(Weapon{}.reserve);
     reader_.writeWeaponReloadTime(0.0f);
-}
-
-void LiveGameSession::applyAimbot() {
-    // TODO: getNearestPlayer
-    // TODO: calculateAngle
-    reader_.writeYawPitchRoll(0.0f, 0.0f, 0.0f);
 }
 
 } // namespace arena::cheat

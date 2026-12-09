@@ -32,7 +32,7 @@ public:
 
 private:
 #ifdef ARENALAB_ENABLE_MEMORY_READER_ACCESS
-    friend class ArenaLabMemoryReader;
+    friend class Memory;
 #endif
     bool firePlayerShot();
     void attackPlayer(Bot& bot);

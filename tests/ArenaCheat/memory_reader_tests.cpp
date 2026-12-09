@@ -1,4 +1,4 @@
-#include "core/memory/arena_lab_memory_reader.hpp"
+#include "core/memory/Memory.hpp"
 #include "introspect.hpp"
 #include "simulation.hpp"
 
@@ -77,7 +77,7 @@ int main() {
     const float expectedZ = simulation.player().position.z;
     check(expectedRounds == Weapon::capacity - 1, "Baseline shot must consume one round");
 
-    ArenaLabMemoryReader reader;
+    Memory reader;
     check(reader.attach(currentPid(), currentExecutable()),
           "Self-attach must succeed for the memory reader test");
 

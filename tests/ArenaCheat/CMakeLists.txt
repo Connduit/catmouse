@@ -1,6 +1,6 @@
 add_executable(arena_memory_tests memory_reader_tests.cpp)
 arena_stage_runtime(arena_memory_tests)
-target_link_libraries(arena_memory_tests PRIVATE arena_memory_reader)
+target_link_libraries(arena_memory_tests PRIVATE Memory)
 add_test(NAME arena_memory_reader COMMAND arena_memory_tests)
 
 if(WIN32)
