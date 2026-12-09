@@ -11,12 +11,12 @@ namespace arena {
 // Cross-process memory reader/writer for ArenaLab. Locates the
 // ArenaLabStateAnchor inside the ArenaLab image, then reads (and optionally
 // writes) live Simulation fields by offset.
-class ArenaLabMemoryReader {
+class Memory {
 public:
-    ArenaLabMemoryReader();
-    ~ArenaLabMemoryReader();
-    ArenaLabMemoryReader(const ArenaLabMemoryReader&) = delete;
-    ArenaLabMemoryReader& operator=(const ArenaLabMemoryReader&) = delete;
+    Memory();
+    ~Memory();
+    Memory(const Memory&) = delete;
+    Memory& operator=(const Memory&) = delete;
 
     bool attach(std::uint32_t pid, const std::filesystem::path& executablePath);
     void detach();

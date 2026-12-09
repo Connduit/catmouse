@@ -1,4 +1,4 @@
-#include "arena_lab_memory_reader.hpp"
+#include "Memory.hpp"
 
 #include "introspect.hpp"
 #include "simulation.hpp"
@@ -133,7 +133,7 @@ std::vector<ModuleRange> moduleRanges(std::uint32_t pid,
 
 } // namespace
 
-struct ArenaLabMemoryReader::Impl {
+struct Memory::Impl {
     PlatformHandle handle{kInvalidHandle};
     std::uint32_t pid{};
     std::filesystem::path executablePath;
@@ -145,10 +145,10 @@ struct ArenaLabMemoryReader::Impl {
     bool writable{};
 };
 
-ArenaLabMemoryReader::ArenaLabMemoryReader() : impl_(std::make_unique<Impl>()) {}
-ArenaLabMemoryReader::~ArenaLabMemoryReader() { detach(); }
+Memory::Memory() : impl_(std::make_unique<Impl>()) {}
+Memory::~Memory() { detach(); }
 
-bool ArenaLabMemoryReader::attach(std::uint32_t pid,
+bool Memory::attach(std::uint32_t pid,
                                   const std::filesystem::path& executablePath) {
     detach();
     if (pid == 0) return false;
@@ -186,7 +186,7 @@ bool ArenaLabMemoryReader::attach(std::uint32_t pid,
     return true;
 }
 
-void ArenaLabMemoryReader::detach() {
+void Memory::detach() {
 #ifdef _WIN32
     if (impl_->handle && impl_->handle != kInvalidHandle) {
         CloseHandle(impl_->handle);
@@ -206,15 +206,15 @@ void ArenaLabMemoryReader::detach() {
     impl_->writable = false;
 }
 
-bool ArenaLabMemoryReader::attached() const {
+bool Memory::attached() const {
     return impl_->handle != kInvalidHandle && impl_->pid != 0;
 }
 
-bool ArenaLabMemoryReader::writable() const {
+bool Memory::writable() const {
     return impl_->writable && attached();
 }
 
-MemoryReadResult ArenaLabMemoryReader::refresh() {
+MemoryReadResult Memory::refresh() {
     MemoryReadResult result;
     if (!attached()) {
         result.status = MemoryReadStatus::notAttached;
@@ -339,35 +339,35 @@ MemoryReadResult ArenaLabMemoryReader::refresh() {
     return result;
 }
 
-bool ArenaLabMemoryReader::writePlayerHealth(int health) {
+bool Memory::writePlayerHealth(int health) {
     if (!writable() || impl_->simulationAddress == 0) return false;
     const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.player +
                                 offsetof(Player, life) + offsetof(Vitality, health);
     return writeMemory(impl_->handle, addr, &health, sizeof(health));
 }
 
-bool ArenaLabMemoryReader::writeWeaponRounds(int rounds) {
+bool Memory::writeWeaponRounds(int rounds) {
     if (!writable() || impl_->simulationAddress == 0) return false;
     const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.weapon +
                                 offsetof(Weapon, rounds);
     return writeMemory(impl_->handle, addr, &rounds, sizeof(rounds));
 }
 
-bool ArenaLabMemoryReader::writeWeaponReserve(int reserve) {
+bool Memory::writeWeaponReserve(int reserve) {
     if (!writable() || impl_->simulationAddress == 0) return false;
     const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.weapon +
                                 offsetof(Weapon, reserve);
     return writeMemory(impl_->handle, addr, &reserve, sizeof(reserve));
 }
 
-bool ArenaLabMemoryReader::writeWeaponReloadTime(float time) {
+bool Memory::writeWeaponReloadTime(float time) {
     if (!writable() || impl_->simulationAddress == 0) return false;
     const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.weapon +
                                 offsetof(Weapon, reloadTime);
     return writeMemory(impl_->handle, addr, &time, sizeof(time));
 }
 
-bool ArenaLabMemoryReader::writeYawPitchRoll(float yaw, float pitch, float roll)
+bool Memory::writeYawPitchRoll(float yaw, float pitch, float roll)
 {
     if (!writable() || impl_->simulationAddress == 0) 
     {
