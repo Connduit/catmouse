@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/snapshot/memory_read_result.hpp"
+#include "core/memory_read_result.hpp"
 #include "target/arena_lab_target.hpp"
 
 #include <fstream>
