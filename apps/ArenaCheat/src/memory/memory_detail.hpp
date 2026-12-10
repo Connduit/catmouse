@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Memory.hpp"
+#include "memory.hpp"
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX

@@ -1,14 +1,20 @@
 #include "menu.hpp"
 
-#include "core/game.hpp"
 #include "entity.hpp"
 #include "features/feature_manager.hpp"
+#include "game/game.hpp"
+#include "memory/memory_read_result.hpp"
+#include "process/process_manager.hpp"
 #include "weapon.hpp"
 
 namespace
 {
 
+using arena::MemoryReadStatus;
+using arena::ObservationFreshness;
 using arena::cheat::FeatureId;
+using arena::cheat::TargetProcess;
+using arena::cheat::TargetStatus;
 
 constexpr Color background{17, 23, 32, 255};
 constexpr Color panel{29, 38, 51, 255};
@@ -65,9 +71,9 @@ Menu::Menu(Font font, const arena::cheat::Game& game, arena::cheat::FeatureManag
 {
 }
 
-void Menu::update()
+void Menu::update(bool canWrite)
 {
-    if (!game_.canWrite() || !IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+    if (!canWrite || !IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     {
         return;
     }
@@ -86,91 +92,97 @@ void Menu::update()
     }
 }
 
-void Menu::draw() const
+void Menu::draw(const TargetProcess& process, MemoryReadStatus readStatus,
+                ObservationFreshness freshness, bool canWrite) const
 {
     ClearBackground(background);
-    drawHeader();
-    drawHealth();
-    drawAmmunition();
-    drawAimbot();
-    if (game_.live())
+    const bool detected = process.status == TargetStatus::detected;
+    const bool live = freshness == ObservationFreshness::valid;
+    drawHeader(process, readStatus, freshness, canWrite);
+    drawHealth(detected, live, canWrite);
+    drawAmmunition(detected, live, canWrite);
+    drawAimbot(detected, live, canWrite);
+    if (live)
     {
         drawSnapshot();
     }
 }
 
-void Menu::drawHeader() const
+void Menu::drawHeader(const TargetProcess& process, MemoryReadStatus readStatus,
+                      ObservationFreshness freshness, bool canWrite) const
 {
+    const bool detected = process.status == TargetStatus::detected;
+    const bool live = freshness == ObservationFreshness::valid;
     const char* status = "ArenaLab not detected";
-    if (game_.process().status == arena::cheat::TargetStatus::scanUnavailable)
+    if (process.status == arena::cheat::TargetStatus::scanUnavailable)
     {
         status = "ArenaLab detection unavailable";
     }
-    else if (game_.detected())
+    else if (detected)
     {
-        status = TextFormat("ArenaLab running (PID %u)", game_.process().pid);
+        status = TextFormat("ArenaLab running (PID %u)", process.pid);
     }
 
     const char* memoryStatus = "Read-only process detection";
-    if (game_.live())
+    if (live)
     {
-        memoryStatus = game_.canWrite() ? "Reading live memory" : "Live memory (read-only)";
+        memoryStatus = canWrite ? "Reading live memory" : "Live memory (read-only)";
     }
-    else if (game_.observation().freshnessAt() == arena::ObservationFreshness::stale)
+    else if (freshness == arena::ObservationFreshness::stale)
     {
         memoryStatus = "Live snapshot is stale";
     }
-    else if (game_.detected())
+    else if (detected)
     {
-        memoryStatus = describe(game_.observation().status);
+        memoryStatus = describe(readStatus);
     }
 
     label(font_, "ArenaCheat", 24, 21, 34);
     label(font_, "Live game monitor", 25, 60, 19, muted);
-    label(font_, status, 25, 98, 20, game_.detected() ? accent : muted);
-    label(font_, memoryStatus, 25, 124, 16, game_.live() ? accent : muted);
+    label(font_, status, 25, 98, 20, detected ? accent : muted);
+    label(font_, memoryStatus, 25, 124, 16, live ? accent : muted);
     DrawLine(25, 151, 453, 151, outline);
 }
 
-void Menu::drawHealth() const
+void Menu::drawHealth(bool detected, bool live, bool canWrite) const
 {
-    const char* value = game_.detected() ? "HP live read pending" : "HP unavailable";
-    if (game_.live())
+    const char* value = detected ? "HP live read pending" : "HP unavailable";
+    if (live)
     {
-        value = TextFormat("HP %d / %d", game_.observation().snapshot->player.health,
+        value = TextFormat("HP %d / %d", game_.snapshot()->player.health,
                            arena::Vitality{}.health);
     }
     drawCard(162, "Player health", value);
-    drawToggle(healthButton, features_.enabled(FeatureId::infiniteHealth));
+    drawToggle(healthButton, features_.enabled(FeatureId::infiniteHealth), canWrite);
 }
 
-void Menu::drawAmmunition() const
+void Menu::drawAmmunition(bool detected, bool live, bool canWrite) const
 {
-    const char* value = game_.detected() ? "Ammo live read pending" : "Ammo unavailable";
-    if (game_.live())
+    const char* value = detected ? "Ammo live read pending" : "Ammo unavailable";
+    if (live)
     {
-        const auto& weapon = game_.observation().snapshot->weapon;
+        const auto& weapon = game_.snapshot()->weapon;
         value = TextFormat("Ammo %d / %d  +  %d reserve", weapon.rounds,
                            arena::Weapon::capacity, weapon.reserve);
     }
     drawCard(240, "Player ammunition", value);
-    drawToggle(ammoButton, features_.enabled(FeatureId::infiniteAmmo));
+    drawToggle(ammoButton, features_.enabled(FeatureId::infiniteAmmo), canWrite);
 }
 
-void Menu::drawAimbot() const
+void Menu::drawAimbot(bool detected, bool live, bool canWrite) const
 {
-    const char* value = game_.detected() ? "Aimbot disabled" : "Aimbot unavailable";
-    if (game_.live() && features_.enabled(FeatureId::aimbot))
+    const char* value = detected ? "Aimbot disabled" : "Aimbot unavailable";
+    if (live && features_.enabled(FeatureId::aimbot))
     {
         value = "Aimbot enabled";
     }
     drawCard(318, "Aimbot", value);
-    drawToggle(aimbotButton, features_.enabled(FeatureId::aimbot));
+    drawToggle(aimbotButton, features_.enabled(FeatureId::aimbot), canWrite);
 }
 
 void Menu::drawSnapshot() const
 {
-    const auto& snapshot = *game_.observation().snapshot;
+    const auto& snapshot = *game_.snapshot();
     const auto& player = snapshot.player;
     const auto& pos = player.position;
     label(font_, TextFormat("Pos %+.2f  %+.2f  %+.2f", pos.x, pos.y, pos.z),
@@ -186,8 +198,7 @@ void Menu::drawCard(float y, const char* title, const char* value) const
     label(font_, value, 40, y + 37, 17, muted);
 }
 
-void Menu::drawToggle(Rectangle bounds, bool on) const
+void Menu::drawToggle(Rectangle bounds, bool on, bool canWrite) const
 {
-    const bool enabled = game_.canWrite();
-    button(font_, bounds, enabled ? (on ? "On" : "Off") : "N/A", enabled, on);
+    button(font_, bounds, canWrite ? (on ? "On" : "Off") : "N/A", canWrite, on);
 }

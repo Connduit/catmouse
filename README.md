@@ -154,9 +154,10 @@ The placeholder has no target selection or angle calculation.
 
 ArenaCheat's entry point is in `apps/ArenaCheat/src/main.cpp`. The application
 in `core` coordinates the update and rendering loop. `ApplicationWindow` owns the
-window and font lifetime. `ProcessManager` finds ArenaLab, `Memory` handles
-process attachment and data access, and `Game` maintains the latest
-observation. `FeatureManager` runs enabled features, `Menu` draws the Live
+window and font lifetime. `process` discovers and validates ArenaLab, and
+`memory` handles process attachment and data acquisition. `Game` consumes
+snapshots and tracks freshness independently of acquisition status.
+`FeatureManager` runs enabled features, `Menu` draws the Live
 Game view, and `SessionLog` records transitions. See [ArenaCheat resources](apps/ArenaCheat/resources/README.md)
 for the shared font and its runtime location.
 

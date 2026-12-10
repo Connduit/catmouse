@@ -1,5 +1,6 @@
-#include "core/memory/Memory.hpp"
+#include "game/game.hpp"
 #include "introspect.hpp"
+#include "memory/memory.hpp"
 #include "simulation.hpp"
 
 #include <algorithm>
@@ -53,8 +54,11 @@ int main()
               empty.metadata.freshnessAt(SnapshotMetadata::Clock::now()) == ObservationFreshness::unavailable,
           "Default snapshot is unavailable");
     const MemoryReadResult uninitialized;
-    check(!uninitialized.snapshot && uninitialized.freshnessAt() == ObservationFreshness::unavailable,
-          "Default read result must not contain a snapshot");
+    check(uninitialized.status == MemoryReadStatus::notAttached && !uninitialized.snapshot,
+          "Default read result must report a disconnected reader");
+    arena::cheat::Game game;
+    check(game.freshnessAt() == ObservationFreshness::unavailable,
+          "Game must start without a current observation");
 
     Simulation simulation;
     for (std::size_t i = 0; i < sizeof(arenaLabStateMagic); ++i)
@@ -90,10 +94,11 @@ int main()
           "Snapshot position must match the live simulation");
 
     const auto first = result.snapshot->metadata;
-    check(first.sequence == 1 && result.freshnessAt(first.observedAt) == ObservationFreshness::valid &&
-              result.freshnessAt(first.observedAt + std::chrono::seconds(1)) == ObservationFreshness::stale,
+    game.update(result.snapshot);
+    check(first.sequence == 1 && game.freshnessAt(first.observedAt) == ObservationFreshness::valid &&
+              game.freshnessAt(first.observedAt + std::chrono::seconds(1)) == ObservationFreshness::stale,
           "A successful read starts fresh and ages into stale");
-    check(result.freshnessAt(first.observedAt - std::chrono::milliseconds(1)) ==
+    check(game.freshnessAt(first.observedAt - std::chrono::milliseconds(1)) ==
               ObservationFreshness::unavailable,
           "A time before capture cannot be fresh");
 
@@ -115,9 +120,11 @@ int main()
     // Clearing the simulation address must surface as simulation-unbound.
     g_testAnchor.simulationAddress = 0;
     result = reader.refresh();
-    check(result.status == MemoryReadStatus::simulationUnbound && !result.snapshot &&
-              result.freshnessAt() == ObservationFreshness::unavailable,
+    check(result.status == MemoryReadStatus::simulationUnbound && !result.snapshot,
           "Cleared anchor must be reported as simulation-unbound");
+    game.update(result.snapshot);
+    check(!game.snapshot() && game.freshnessAt() == ObservationFreshness::unavailable,
+          "A failed acquisition must clear the previous game observation");
     g_testAnchor.simulationAddress = reinterpret_cast<std::uintptr_t>(&simulation);
 
     reader.detach();

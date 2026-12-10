@@ -1,6 +1,6 @@
 #include "infinite_health.hpp"
 
-#include "core/memory/Memory.hpp"
+#include "memory/memory.hpp"
 #include "entity.hpp"
 
 namespace arena::cheat

@@ -1,5 +1,5 @@
 if(ARENALAB_BUILD_ARENACHEAT OR BUILD_TESTING)
-    add_library(Memory src/core/memory/Memory.cpp)
+    add_library(Memory src/memory/memory.cpp)
     target_include_directories(Memory PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(Memory PUBLIC arena_lab_sim)
     target_link_libraries(Memory PRIVATE psapi)
@@ -9,8 +9,8 @@ if(ARENALAB_BUILD_ARENACHEAT)
     add_executable(ArenaCheat
         src/main.cpp
         src/core/application.cpp
-        src/core/game.cpp
-        src/core/ProcessManager.cpp
+        src/game/game.cpp
+        src/process/process_manager.cpp
         src/diagnostics/session_log.cpp
         src/features/aimbot.cpp
         src/features/feature_manager.cpp

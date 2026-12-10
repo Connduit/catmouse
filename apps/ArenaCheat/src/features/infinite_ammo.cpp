@@ -1,6 +1,6 @@
 #include "infinite_ammo.hpp"
 
-#include "core/memory/Memory.hpp"
+#include "memory/memory.hpp"
 #include "weapon.hpp"
 
 namespace arena::cheat

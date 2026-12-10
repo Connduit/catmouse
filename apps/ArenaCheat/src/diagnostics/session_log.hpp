@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/ProcessManager.hpp"
-#include "core/memory/memory_read_result.hpp"
+#include "process/process_manager.hpp"
+#include "memory/memory_read_result.hpp"
 
 #include <fstream>
 #include <optional>

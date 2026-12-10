@@ -1,25 +1,14 @@
 #pragma once
 
+#include "feature.hpp"
+
 #include <array>
 #include <cstddef>
-
-namespace arena
-{
-class Memory;
-}
 
 namespace arena::cheat
 {
 
 class SessionLog;
-
-enum class FeatureId
-{
-    infiniteHealth,
-    infiniteAmmo,
-    aimbot,
-    count
-};
 
 class FeatureManager
 {
@@ -30,13 +19,6 @@ public:
     void update(Memory& memory) const;
 
 private:
-    struct Feature
-    {
-        const char* name;
-        void (*apply)(Memory&);
-        bool enabled{};
-    };
-
     SessionLog& log_;
     std::array<Feature, static_cast<std::size_t>(FeatureId::count)> features_;
 };

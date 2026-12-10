@@ -1,6 +1,6 @@
 #include "aimbot.hpp"
 
-#include "core/memory/Memory.hpp"
+#include "memory/memory.hpp"
 #include <Windows.h>
 
 namespace arena::cheat
