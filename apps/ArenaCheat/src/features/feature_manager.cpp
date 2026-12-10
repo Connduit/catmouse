@@ -30,7 +30,7 @@ void FeatureManager::toggle(FEATURE_ID id)
     log_.featureChanged(feature.name, feature.enabled);
 }
 
-void FeatureManager::update(Memory& memory) const
+void FeatureManager::update(const Game& memory) const
 {
     for (const auto& feature : features_)
     {

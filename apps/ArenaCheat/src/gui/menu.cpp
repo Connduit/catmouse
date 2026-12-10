@@ -1,16 +1,14 @@
 #include "menu.hpp"
 
-#include "entity.hpp"
 #include "features/feature_manager.hpp"
 #include "game/game.hpp"
-#include "memory/memory_read_result.hpp"
+#include "game/arena_lab_snapshot.hpp"
 #include "process/process_manager.hpp"
-#include "weapon.hpp"
 
 namespace
 {
 
-using Arena::MEMORY_READ_STATUS;
+using Arena::SnapshotStatus;
 using Arena::OBSERVATION_FRESHNESS;
 using Arena::Cheat::FEATURE_ID;
 using Arena::Cheat::TargetProcess;
@@ -49,19 +47,19 @@ void button(Font font, Rectangle bounds, const char* value, bool enabled, bool h
 }
 
 // Translate an acquisition status into text for the menu.
-const char* describe(Arena::MEMORY_READ_STATUS status)
+const char* describe(Arena::SnapshotStatus status)
 {
     switch (status)
     {
-    case Arena::MEMORY_READ_STATUS::OK:
+    case Arena::SnapshotStatus::OK:
         return "Reading live memory";
-    case Arena::MEMORY_READ_STATUS::NOT_ATTACHED:
+    case Arena::SnapshotStatus::NOT_ATTACHED:
         return "Memory attach unavailable";
-    case Arena::MEMORY_READ_STATUS::ANCHOR_MISSING:
+    case Arena::SnapshotStatus::ANCHOR_MISSING:
         return "Live anchor not found";
-    case Arena::MEMORY_READ_STATUS::SIMULATION_UNBOUND:
+    case Arena::SnapshotStatus::SIMULATION_UNBOUND:
         return "Simulation not yet published";
-    case Arena::MEMORY_READ_STATUS::READ_FAILED:
+    case Arena::SnapshotStatus::READ_FAILED:
         return "Memory read failed";
     }
     return "Memory status unknown";
@@ -98,7 +96,7 @@ void Menu::update(bool canWrite)
 }
 
 // Draw the status and feature cards, and show snapshot details when fresh.
-void Menu::draw(const TargetProcess& process, MEMORY_READ_STATUS readStatus,
+void Menu::draw(const TargetProcess& process, SnapshotStatus readStatus,
                 OBSERVATION_FRESHNESS freshness, bool canWrite) const
 {
     ClearBackground(background);
@@ -115,7 +113,7 @@ void Menu::draw(const TargetProcess& process, MEMORY_READ_STATUS readStatus,
 }
 
 // Choose status messages for the detected process and latest acquisition.
-void Menu::drawHeader(const TargetProcess& process, MEMORY_READ_STATUS readStatus,
+void Menu::drawHeader(const TargetProcess& process, SnapshotStatus readStatus,
                       OBSERVATION_FRESHNESS freshness, bool canWrite) const
 {
     const bool detected = process.status == TARGET_STATUS::DETECTED;
@@ -158,7 +156,7 @@ void Menu::drawHealth(bool detected, bool live, bool canWrite) const
     if (live)
     {
         value = TextFormat("HP %d / %d", game_.snapshot()->player.health,
-                           Arena::Vitality{}.health);
+                           game_.maximumHealth());
     }
     drawCard(162, "Player health", value);
     drawToggle(healthButton, features_.enabled(FEATURE_ID::INFINITE_HEALTH), canWrite);
@@ -172,7 +170,7 @@ void Menu::drawAmmunition(bool detected, bool live, bool canWrite) const
     {
         const auto& weapon = game_.snapshot()->weapon;
         value = TextFormat("Ammo %d / %d  +  %d reserve", weapon.rounds,
-                           Arena::Weapon::capacity, weapon.reserve);
+                           game_.magazineCapacity(), weapon.reserve);
     }
     drawCard(240, "Player ammunition", value);
     drawToggle(ammoButton, features_.enabled(FEATURE_ID::INFINITE_AMMO), canWrite);

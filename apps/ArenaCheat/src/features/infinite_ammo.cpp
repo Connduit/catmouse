@@ -1,15 +1,14 @@
 #include "infinite_ammo.hpp"
 
-#include "memory/memory.hpp"
-#include "weapon.hpp"
+#include "game/game.hpp"
 
 namespace Arena::Cheat
 {
 
-void applyInfiniteAmmo(Memory& reader)
+void applyInfiniteAmmo(const Game& reader)
 {
-    reader.writeWeaponRounds(Weapon::capacity);
-    reader.writeWeaponReserve(Weapon{}.reserve);
+    reader.writeWeaponRounds(Game::magazineCapacity());
+    reader.writeWeaponReserve(Game::defaultReserve());
     reader.writeWeaponReloadTime(0.0f);
 }
 

@@ -4,7 +4,7 @@
 
 namespace Arena
 {
-enum class MEMORY_READ_STATUS;
+enum class SnapshotStatus;
 enum class OBSERVATION_FRESHNESS;
 }
 
@@ -23,12 +23,12 @@ public:
     // Handle feature-toggle clicks when writes are available.
     void update(bool canWrite);
     // Render the menu for the current process and observation state.
-    void draw(const Arena::Cheat::TargetProcess& process, Arena::MEMORY_READ_STATUS readStatus,
+    void draw(const Arena::Cheat::TargetProcess& process, Arena::SnapshotStatus readStatus,
               Arena::OBSERVATION_FRESHNESS freshness, bool canWrite) const;
 
 private:
     // Show process detection, memory access, and snapshot freshness.
-    void drawHeader(const Arena::Cheat::TargetProcess& process, Arena::MEMORY_READ_STATUS readStatus,
+    void drawHeader(const Arena::Cheat::TargetProcess& process, Arena::SnapshotStatus readStatus,
                     Arena::OBSERVATION_FRESHNESS freshness, bool canWrite) const;
     // Show player health and its feature toggle.
     void drawHealth(bool detected, bool live, bool canWrite) const;

@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <optional>
 
 namespace Arena
 {
@@ -65,6 +66,21 @@ struct ArenaLabSnapshot
     WeaponSnapshot weapon;
     BotStatistics bots;
     SnapshotMetadata metadata;
+};
+
+enum class SnapshotStatus
+{
+    NOT_ATTACHED,
+    ANCHOR_MISSING,
+    SIMULATION_UNBOUND,
+    READ_FAILED,
+    OK,
+};
+
+struct SnapshotResult
+{
+    SnapshotStatus status{SnapshotStatus::NOT_ATTACHED};
+    std::optional<ArenaLabSnapshot> snapshot;
 };
 
 } // namespace Arena

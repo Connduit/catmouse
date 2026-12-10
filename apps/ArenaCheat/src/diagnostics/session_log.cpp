@@ -22,19 +22,19 @@ const char* describe(TARGET_STATUS status)
     return "unknown";
 }
 
-const char* describe(MEMORY_READ_STATUS status)
+const char* describe(SnapshotStatus status)
 {
     switch (status)
     {
-    case MEMORY_READ_STATUS::OK:
+    case SnapshotStatus::OK:
         return "ok";
-    case MEMORY_READ_STATUS::NOT_ATTACHED:
+    case SnapshotStatus::NOT_ATTACHED:
         return "not-attached";
-    case MEMORY_READ_STATUS::ANCHOR_MISSING:
+    case SnapshotStatus::ANCHOR_MISSING:
         return "anchor-missing";
-    case MEMORY_READ_STATUS::SIMULATION_UNBOUND:
+    case SnapshotStatus::SIMULATION_UNBOUND:
         return "simulation-unbound";
-    case MEMORY_READ_STATUS::READ_FAILED:
+    case SnapshotStatus::READ_FAILED:
         return "read-failed";
     }
     return "unknown";
@@ -52,7 +52,7 @@ std::ostream& SessionLog::output()
     return file_ ? static_cast<std::ostream&>(file_) : std::clog;
 }
 
-void SessionLog::observe(TARGET_STATUS status, std::uint32_t pid, MEMORY_READ_STATUS memory)
+void SessionLog::observe(TARGET_STATUS status, std::uint32_t pid, SnapshotStatus memory)
 {
     const auto current = std::tuple{status, pid, memory};
     if (previous_ == current)

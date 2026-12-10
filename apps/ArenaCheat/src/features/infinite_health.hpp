@@ -1,13 +1,10 @@
 #pragma once
 
-namespace Arena
-{
-class Memory;
-}
-
 namespace Arena::Cheat
 {
 
-void applyInfiniteHealth(Memory& reader);
+class Game;
+
+void applyInfiniteHealth(const Game& reader);
 
 } // namespace Arena::Cheat

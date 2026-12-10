@@ -4,16 +4,13 @@
 #include "features/feature_manager.hpp"
 #include "game/game.hpp"
 #include "gui/menu.hpp"
-#include "memory/memory.hpp"
 #include "process/process_manager.hpp"
 
 #include <raylib.h>
 
 #include <filesystem>
 #include <iostream>
-#include <optional>
 #include <string>
-#include <utility>
 
 namespace Arena::Cheat
 {
@@ -69,43 +66,30 @@ int runApplication()
     }
     const auto directory = window.directory();
     SessionLog log(directory);
-    const ProcessManager processes(directory);
-    Memory memory;
-    Game game;
+    Game game(directory);
     FeatureManager features(log);
     Menu menu(window.font(), game, features);
 
     TargetProcess process;
-    auto readStatus = MEMORY_READ_STATUS::NOT_ATTACHED;
+    auto readStatus = SnapshotStatus::NOT_ATTACHED;
     double nextScan = 0.0;
     while (!WindowShouldClose())
     {
         const double now = GetTime();
         if (now >= nextScan)
         {
-            process = processes.scan();
-            MemoryReadResult result;
-            if (process.status == TARGET_STATUS::DETECTED && memory.connect(process.pid, process.executable))
+            process = game.scan();
+            readStatus = game.observe(process);
+            if (game.canWrite())
             {
-                result = memory.refresh();
-            }
-            else if (process.status == TARGET_STATUS::NOT_RUNNING)
-            {
-                memory.detach();
-            }
-
-            readStatus = result.status;
-            game.update(readStatus == MEMORY_READ_STATUS::OK ? std::move(result.snapshot) : std::nullopt);
-            if (memory.writable() && game.freshnessAt() == OBSERVATION_FRESHNESS::VALID)
-            {
-                features.update(memory);
+                features.update(game);
             }
             log.observe(process.status, process.pid, readStatus);
             nextScan = now + 0.5;
         }
 
         const auto freshness = game.freshnessAt();
-        const bool canWrite = memory.writable() && freshness == OBSERVATION_FRESHNESS::VALID;
+        const bool canWrite = game.canWrite();
         menu.update(canWrite);
         BeginDrawing();
         menu.draw(process, readStatus, freshness, canWrite);

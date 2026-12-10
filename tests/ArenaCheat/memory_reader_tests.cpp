@@ -53,8 +53,8 @@ int main()
     check(empty.player.health == 0 && empty.weapon.rounds == 0 && empty.bots.total == 0 &&
               empty.metadata.freshnessAt(SnapshotMetadata::Clock::now()) == OBSERVATION_FRESHNESS::UNAVAILABLE,
           "Default snapshot is unavailable");
-    const MemoryReadResult uninitialized;
-    check(uninitialized.status == MEMORY_READ_STATUS::NOT_ATTACHED && !uninitialized.snapshot,
+    const SnapshotResult uninitialized;
+    check(uninitialized.status == SnapshotStatus::NOT_ATTACHED && !uninitialized.snapshot,
           "Default read result must report a disconnected reader");
     Arena::Cheat::Game game;
     check(game.freshnessAt() == OBSERVATION_FRESHNESS::UNAVAILABLE,
@@ -80,8 +80,8 @@ int main()
     check(reader.attach(currentPid(), currentExecutable()),
           "Self-attach must succeed for the memory reader test");
 
-    MemoryReadResult result = reader.refresh();
-    check(result.status == MEMORY_READ_STATUS::OK && result.snapshot,
+    SnapshotResult result = reader.refresh();
+    check(result.status == SnapshotStatus::OK && result.snapshot,
           "Reader must produce a snapshot of the current process");
     check(result.snapshot->player.health == expectedHealth,
           "Snapshot health must match the live simulation");
@@ -111,7 +111,7 @@ int main()
     check(reader.connect(currentPid(), currentExecutable()),
           "Connecting to the same process must reuse the attachment");
     result = reader.refresh();
-    check(result.status == MEMORY_READ_STATUS::OK && result.snapshot, "Reader must continue to refresh");
+    check(result.status == SnapshotStatus::OK && result.snapshot, "Reader must continue to refresh");
     check(result.snapshot->weapon.rounds == expectedRounds - 1,
           "Snapshot must reflect the second consumed round");
     check(result.snapshot->metadata.sequence == 2 && result.snapshot->metadata.observedAt >= first.observedAt,
@@ -120,7 +120,7 @@ int main()
     // Clearing the simulation address must surface as simulation-unbound.
     g_testAnchor.simulationAddress = 0;
     result = reader.refresh();
-    check(result.status == MEMORY_READ_STATUS::SIMULATION_UNBOUND && !result.snapshot,
+    check(result.status == SnapshotStatus::SIMULATION_UNBOUND && !result.snapshot,
           "Cleared anchor must be reported as simulation-unbound");
     game.update(result.snapshot);
     check(!game.snapshot() && game.freshnessAt() == OBSERVATION_FRESHNESS::UNAVAILABLE,

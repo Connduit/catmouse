@@ -3,6 +3,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <tlhelp32.h>
+#include <psapi.h>
 
 #include <memory>
 
@@ -16,18 +17,17 @@ namespace
 
 namespace fs = std::filesystem;
 
-constexpr auto executable = L"ArenaLab.exe";
-
 } // namespace
 
-ProcessManager::ProcessManager(fs::path applicationDirectory)
+ProcessManager::ProcessManager(fs::path applicationDirectory, fs::path executable)
+    : executable_(std::move(executable))
 {
     applicationDirectory = applicationDirectory.lexically_normal();
     if (!applicationDirectory.has_filename())
     {
         applicationDirectory = applicationDirectory.parent_path();
     }
-    expectedPaths_.push_back(applicationDirectory / executable);
+    expectedPaths_.push_back(applicationDirectory / executable_);
 
     auto buildDirectory = applicationDirectory;
     if (buildDirectory.filename() == "Debug" || buildDirectory.filename() == "Release")
@@ -44,9 +44,9 @@ ProcessManager::ProcessManager(fs::path applicationDirectory)
         const auto output = buildRoot / name;
         for (const auto& binaryDirectory : {output, output / "bin"})
         {
-            expectedPaths_.push_back(binaryDirectory / executable);
-            expectedPaths_.push_back(binaryDirectory / "Debug" / executable);
-            expectedPaths_.push_back(binaryDirectory / "Release" / executable);
+            expectedPaths_.push_back(binaryDirectory / executable_);
+            expectedPaths_.push_back(binaryDirectory / "Debug" / executable_);
+            expectedPaths_.push_back(binaryDirectory / "Release" / executable_);
         }
     }
 }
@@ -79,7 +79,7 @@ TargetProcess ProcessManager::scan() const
     }
     do
     {
-        if (_wcsicmp(entry.szExeFile, executable) != 0)
+        if (_wcsicmp(entry.szExeFile, executable_.c_str()) != 0)
         {
             continue;
         }
@@ -112,6 +112,86 @@ TargetProcess ProcessManager::scan() const
         return {TARGET_STATUS::DETECTED, found, std::move(foundPath)};
     }
     return {};
+}
+
+ProcessManager::~ProcessManager()
+{
+    detach();
+}
+
+bool ProcessManager::attach(std::uint32_t pid, const fs::path& executablePath)
+{
+    detach();
+    if (pid == 0)
+        return false;
+
+    handle_ = OpenProcess(PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_QUERY_INFORMATION, FALSE, pid);
+    writable_ = handle_ != nullptr;
+    if (!handle_)
+        handle_ = OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, FALSE, pid);
+    if (!handle_)
+        return false;
+
+    pid_ = pid;
+    executablePath_ = executablePath;
+    return true;
+}
+
+void ProcessManager::detach()
+{
+    if (handle_)
+        CloseHandle(handle_);
+    handle_ = nullptr;
+    pid_ = 0;
+    executablePath_.clear();
+    writable_ = false;
+}
+
+bool ProcessManager::matches(std::uint32_t pid, const fs::path& executablePath) const
+{
+    return attached() && pid_ == pid && executablePath_ == executablePath;
+}
+
+bool ProcessManager::attached() const
+{
+    return handle_ != nullptr;
+}
+
+bool ProcessManager::writable() const
+{
+    return writable_;
+}
+
+std::vector<ModuleRange> ProcessManager::moduleRanges() const
+{
+    std::vector<HMODULE> modules(1024);
+    DWORD needed = 0;
+    std::vector<ModuleRange> ranges;
+    if (!EnumProcessModules(handle_, modules.data(),
+                            static_cast<DWORD>(sizeof(HMODULE) * modules.size()),
+                            &needed))
+    {
+        return ranges;
+    }
+    const std::size_t count =
+        (std::min)(modules.size(), static_cast<std::size_t>(needed) / sizeof(HMODULE));
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        wchar_t path[32768] = {};
+        const DWORD length = GetModuleFileNameExW(handle_, modules[i], path, 32768);
+        if (length == 0)
+            continue;
+        std::error_code ec;
+        if (!std::filesystem::equivalent(std::filesystem::path(path), executablePath_, ec))
+            continue;
+        MODULEINFO info{};
+        if (GetModuleInformation(handle_, modules[i], &info, sizeof(info)))
+        {
+            const auto base = reinterpret_cast<std::uintptr_t>(info.lpBaseOfDll);
+            ranges.push_back({base, base + info.SizeOfImage});
+        }
+    }
+    return ranges;
 }
 
 } // namespace Arena::Cheat

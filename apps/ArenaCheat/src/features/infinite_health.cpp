@@ -1,14 +1,13 @@
 #include "infinite_health.hpp"
 
-#include "memory/memory.hpp"
-#include "entity.hpp"
+#include "game/game.hpp"
 
 namespace Arena::Cheat
 {
 
-void applyInfiniteHealth(Memory& reader)
+void applyInfiniteHealth(const Game& reader)
 {
-    reader.writePlayerHealth(Vitality{}.health);
+    reader.writePlayerHealth(Game::maximumHealth());
 }
 
 } // namespace Arena::Cheat

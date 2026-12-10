@@ -16,7 +16,7 @@ public:
     explicit FeatureManager(SessionLog& log);
     bool enabled(FEATURE_ID id) const;
     void toggle(FEATURE_ID id);
-    void update(Memory& memory) const;
+    void update(const Game& memory) const;
 
 private:
     SessionLog& log_;

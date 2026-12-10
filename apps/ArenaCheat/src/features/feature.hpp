@@ -1,12 +1,9 @@
 #pragma once
 
-namespace Arena
-{
-class Memory;
-}
-
 namespace Arena::Cheat
 {
+
+class Game;
 
 enum class FEATURE_ID
 {
@@ -19,7 +16,7 @@ enum class FEATURE_ID
 struct Feature
 {
     const char* name;
-    void (*apply)(Memory&);
+    void (*apply)(const Game&);
     bool enabled{};
 };
 

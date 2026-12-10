@@ -1,13 +1,10 @@
 #pragma once
 
-namespace Arena
-{
-class Memory;
-}
-
 namespace Arena::Cheat
 {
 
-void applyAimbot(Memory& reader);
+class Game;
+
+void applyAimbot(const Game& reader);
 
 } // namespace Arena::Cheat
