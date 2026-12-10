@@ -6,20 +6,25 @@
 
 using namespace arena;
 
-void check(bool condition, std::string_view message) {
-    if (!condition) {
+void check(bool condition, std::string_view message)
+{
+    if (!condition)
+    {
         std::cerr << message << '\n';
         std::exit(EXIT_FAILURE);
     }
 }
 
-void tick(Simulation& simulation, int count, const Command& command = {}) {
-    for (int step = 0; step < count; ++step) {
+void tick(Simulation& simulation, int count, const Command& command = {})
+{
+    for (int step = 0; step < count; ++step)
+    {
         simulation.tick(command);
     }
 }
 
-int main() {
+int main()
+{
     Simulation walk;
     Simulation sprint;
     tick(walk, 60, {.forward = 1});
@@ -63,11 +68,13 @@ int main() {
     Simulation respawn;
     tick(respawn, 185, {.forward = 1, .sprint = true});
     // Stand still inside enemy range and observe death followed by a reset.
-    for (int step = 0; respawn.player().life.alive() && step < 2400; ++step) {
+    for (int step = 0; respawn.player().life.alive() && step < 2400; ++step)
+    {
         respawn.tick({});
     }
     check(!respawn.player().life.alive(), "Nearby bots should be able to defeat the player");
     tick(respawn, 365);
     check(respawn.player().life.health == 100 && respawn.player().position.z == 10 &&
-          respawn.weapon().rounds == Weapon::capacity, "Player should respawn with default state");
+              respawn.weapon().rounds == Weapon::capacity,
+          "Player should respawn with default state");
 }

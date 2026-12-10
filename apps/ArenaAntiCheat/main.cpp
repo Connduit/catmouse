@@ -2,7 +2,8 @@
 
 #include <raylib.h>
 
-namespace {
+namespace
+{
 
 using namespace arena::anticheat;
 
@@ -12,16 +13,19 @@ constexpr Color text{234, 242, 248, 255};
 constexpr Color muted{162, 180, 196, 255};
 constexpr Color accent{125, 225, 189, 255};
 
-void label(Font font, const char* value, float x, float y, float size, Color color = text) {
+void label(Font font, const char* value, float x, float y, float size, Color color = text)
+{
     DrawTextEx(font, value, {x, y}, size, 0.5f, color);
 }
 
 } // namespace
 
-int main() {
+int main()
+{
     SetConfigFlags(FLAG_WINDOW_ALWAYS_RUN);
     InitWindow(690, 686, "ArenaAntiCheat v0.2");
-    if (!IsWindowReady()) {
+    if (!IsWindowReady())
+    {
         return 1;
     }
     SetTargetFPS(30);
@@ -29,7 +33,8 @@ int main() {
     const auto path = std::filesystem::path(std::u8string(directory.begin(), directory.end()));
     const auto fontPath = directory + "assets/AtkinsonHyperlegible-Regular.ttf";
     const Font font = LoadFontEx(fontPath.c_str(), 32, nullptr, 0);
-    if (font.texture.id != GetFontDefault().texture.id) {
+    if (font.texture.id != GetFontDefault().texture.id)
+    {
         SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
     }
     Watch watch(path);
@@ -39,26 +44,40 @@ int main() {
     constexpr Rectangle tab{24, 640, 248, 31};
     constexpr Rectangle behaviorToggle{589, 214, 66, 29};
     bool behaviorTab = false;
-    while (!WindowShouldClose()) {
+    while (!WindowShouldClose())
+    {
         const double now = GetTime();
         if ((IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
-             CheckCollisionPointRec(GetMousePosition(), toggle)) || IsKeyPressed(KEY_SPACE)) {
-            if (watch.active) {
+             CheckCollisionPointRec(GetMousePosition(), toggle)) ||
+            IsKeyPressed(KEY_SPACE))
+        {
+            if (watch.active)
+            {
                 watch.stop();
-            } else {
+            }
+            else
+            {
                 watch.start(now);
             }
         }
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), tab)) {
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), tab))
+        {
             behaviorTab = !behaviorTab;
-        } else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && behaviorTab) {
-            if (CheckCollisionPointRec(GetMousePosition(), behaviorToggle)) {
+        }
+        else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && behaviorTab)
+        {
+            if (CheckCollisionPointRec(GetMousePosition(), behaviorToggle))
+            {
                 watch.toggleBehavior();
             }
-        } else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            for (int i = 0; i < categoryCount; ++i) {
+        }
+        else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        {
+            for (int i = 0; i < categoryCount; ++i)
+            {
                 const Rectangle button{589, rowStart + i * rowHeight, 66, 29};
-                if (CheckCollisionPointRec(GetMousePosition(), button)) {
+                if (CheckCollisionPointRec(GetMousePosition(), button))
+                {
                     watch.toggle(static_cast<Category>(i));
                 }
             }
@@ -75,11 +94,16 @@ int main() {
 
         DrawRectangleRounded({24, 95, 642, 104}, 0.12f, 8, panel);
         const char* targetStatus = "ArenaLab not detected";
-        if (!watch.active) {
+        if (!watch.active)
+        {
             targetStatus = "ArenaLab monitoring paused";
-        } else if (watch.target.status == arena::TargetStatus::detected) {
+        }
+        else if (watch.target.status == arena::TargetStatus::detected)
+        {
             targetStatus = TextFormat("ArenaLab running  |  PID %u", watch.target.pid);
-        } else if (watch.target.status == arena::TargetStatus::scanUnavailable) {
+        }
+        else if (watch.target.status == arena::TargetStatus::scanUnavailable)
+        {
             targetStatus = "ArenaLab process query unavailable";
         }
         label(font, targetStatus, 39, 108, 20);
@@ -89,11 +113,11 @@ int main() {
         label(font, pathText.empty() || !watch.active ? "Executable path unavailable" : pathText.c_str(),
               39, 138, 16, muted);
         EndScissorMode();
-        label(font, TextFormat("Duration %ds  |  Suspicious events %d",
-                               static_cast<int>(watch.active ? now - watch.started : 0), watch.violations),
+        label(font, TextFormat("Duration %ds  |  Suspicious events %d", static_cast<int>(watch.active ? now - watch.started : 0), watch.violations),
               39, 171, 18, muted);
 
-        if (behaviorTab) {
+        if (behaviorTab)
+        {
             const auto& report = watch.behaviorSummary;
             const auto& stats = report.stats;
             const bool hasScore = watch.active && watch.behaviorEnabled && watch.behaviorAvailable &&
@@ -104,67 +128,70 @@ int main() {
                   hasScore && report.status == arena::BehaviorStatus::suspicious ? ORANGE : muted);
             DrawRectangleRounded(behaviorToggle, 0.22f, 8, watch.behaviorEnabled ? accent : muted);
             label(font, watch.behaviorEnabled ? "On" : "Off", 612, 220, 17, background);
-            label(font, TextFormat("Samples %llu  |  Suspicious windows %u",
-                                   static_cast<unsigned long long>(watch.behaviorSamples()),
-                                   watch.behavioralEvents), 39, 254, 17);
+            label(font, TextFormat("Samples %llu  |  Suspicious windows %u", static_cast<unsigned long long>(watch.behaviorSamples()), watch.behavioralEvents), 39, 254, 17);
             label(font, hasScore ? TextFormat("Research score %u / 100", report.score) : "Research score unavailable",
                   39, 279, 17);
-            label(font, TextFormat("Aim speed %.0f mean / %.0f peak deg/s  |  Peak accel %.0f deg/s^2",
-                                   stats.meanSpeed, stats.peakSpeed, stats.peakAcceleration), 39, 306, 16, muted);
-            label(font, TextFormat("Acquisitions %llu  |  %.0f ms mean  |  Directness %.0f%%  |  Switches %llu",
-                                   static_cast<unsigned long long>(stats.acquisitions),
-                                   stats.meanAcquisitionMs, 100 * stats.meanDirectness,
-                                   static_cast<unsigned long long>(stats.switches)), 39, 331, 16, muted);
+            label(font, TextFormat("Aim speed %.0f mean / %.0f peak deg/s  |  Peak accel %.0f deg/s^2", stats.meanSpeed, stats.peakSpeed, stats.peakAcceleration), 39, 306, 16, muted);
+            label(font, TextFormat("Acquisitions %llu  |  %.0f ms mean  |  Directness %.0f%%  |  Switches %llu", static_cast<unsigned long long>(stats.acquisitions), stats.meanAcquisitionMs, 100 * stats.meanDirectness, static_cast<unsigned long long>(stats.switches)), 39, 331, 16, muted);
             const auto tracking = stats.trackingSeconds
-                ? std::string(TextFormat("Tracking %.0f%% over %.1fs", 100 * stats.trackingRatio,
-                                         stats.trackingSeconds))
-                : "Tracking unavailable";
+                                      ? std::string(TextFormat("Tracking %.0f%% over %.1fs", 100 * stats.trackingRatio,
+                                                               stats.trackingSeconds))
+                                      : "Tracking unavailable";
             const auto accuracy = stats.shots
-                ? std::string(TextFormat("Shot accuracy %.0f%% (%llu/%llu)", 100.0 * stats.hits / stats.shots,
-                                         static_cast<unsigned long long>(stats.hits),
-                                         static_cast<unsigned long long>(stats.shots)))
-                : "Shot accuracy unavailable";
+                                      ? std::string(TextFormat("Shot accuracy %.0f%% (%llu/%llu)", 100.0 * stats.hits / stats.shots,
+                                                               static_cast<unsigned long long>(stats.hits),
+                                                               static_cast<unsigned long long>(stats.shots)))
+                                      : "Shot accuracy unavailable";
             label(font, (tracking + "  |  " + accuracy).c_str(), 39, 356, 16, muted);
             label(font, "Headshot data unavailable", 39, 383, 16, muted);
             float y = 437;
             BeginScissorMode(25, 436, 639, 192);
-            if (hasScore) {
-                for (const auto& observation : report.observations) {
+            if (hasScore)
+            {
+                for (const auto& observation : report.observations)
+                {
                     label(font, observation.c_str(), 38, y, 16, muted);
                     y += 19;
                 }
             }
             label(font, "Recent behavioral events", 25, y + 4, 21);
             y += 34;
-            for (const auto& event : watch.recentBehavior) {
+            for (const auto& event : watch.recentBehavior)
+            {
                 label(font, event.title.c_str(), 25, y, 16, event.warning ? ORANGE : muted);
                 y += 21;
             }
             EndScissorMode();
-        } else {
-            for (int i = 0; i < categoryCount; ++i) {
+        }
+        else
+        {
+            for (int i = 0; i < categoryCount; ++i)
+            {
                 const float y = rowStart + i * rowHeight;
                 const auto& check = watch.checks[i];
                 DrawRectangleRounded({24, y, 642, 29}, 0.22f, 8, panel);
                 label(font, names[i], 39, y + 5, 17);
-                const char* status = !check.enabled ? "Disabled" : !watch.active ? "Paused"
-                    : i == executable && watch.target.status == arena::TargetStatus::detected
-                        ? describe(watch.integrity) : describe(check.state);
+                const char* status = !check.enabled ? "Disabled" : !watch.active                                                         ? "Paused"
+                                                               : i == executable && watch.target.status == arena::TargetStatus::detected ? describe(watch.integrity)
+                                                                                                                                         : describe(check.state);
                 label(font, status, 242, y + 6, 16,
                       check.enabled && watch.active && check.state == arena::CheckState::suspicious
-                          ? ORANGE : muted);
+                          ? ORANGE
+                          : muted);
                 label(font, TextFormat("%u", check.count), 552, y + 5, 17);
                 DrawRectangleRounded({589, y, 66, 29}, 0.22f, 8, check.enabled ? accent : muted);
                 label(font, check.enabled ? "On" : "Off", 612, y + 5, 17, background);
             }
 
             label(font, "Recent security events", 25, 443, 22);
-            if (!watch.logAvailable()) {
+            if (!watch.logAvailable())
+            {
                 label(font, "Log file unavailable", 489, 446, 17, ORANGE);
             }
             BeginScissorMode(25, 478, 639, 150);
             float y = 478;
-            for (const auto& event : watch.events) {
+            for (const auto& event : watch.events)
+            {
                 label(font, event.title.c_str(), 25, y, 17, event.warning ? ORANGE : muted);
                 y += 26;
             }

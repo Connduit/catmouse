@@ -2,16 +2,19 @@
 
 #include "behavior.hpp"
 
-namespace arena::behavior_detail {
+namespace arena::behavior_detail
+{
 
-struct TargetAngles {
+struct TargetAngles
+{
     double yaw{}, pitch{};
     double error{};
 };
 
-struct Setting {
+struct Setting
+{
     const char* name;
-    double BehaviorConfig::*value;
+    double BehaviorConfig::* value;
     double low;
     double high;
 };

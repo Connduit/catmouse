@@ -5,11 +5,18 @@
 #include <iosfwd>
 #include <vector>
 
-namespace arena {
+namespace arena
+{
 
-enum class TargetStatus { notRunning, detected, scanUnavailable };
+enum class TargetStatus
+{
+    notRunning,
+    detected,
+    scanUnavailable
+};
 
-struct TargetObservation {
+struct TargetObservation
+{
     TargetStatus status{TargetStatus::notRunning};
     std::uint32_t pid{};
     std::filesystem::path executable;
@@ -17,7 +24,8 @@ struct TargetObservation {
     bool operator==(const TargetObservation&) const = default;
 };
 
-class ArenaLabMonitor {
+class ArenaLabMonitor
+{
 public:
     ArenaLabMonitor(std::filesystem::path applicationDirectory, std::ostream& log);
     TargetObservation refresh();

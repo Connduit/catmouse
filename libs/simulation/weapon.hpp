@@ -1,8 +1,10 @@
 #pragma once
 
-namespace arena {
+namespace arena
+{
 
-struct Weapon {
+struct Weapon
+{
     static constexpr int capacity = 12;
     static constexpr int damage = 34;
     static constexpr float range = 60;

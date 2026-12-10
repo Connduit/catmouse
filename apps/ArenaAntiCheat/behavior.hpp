@@ -2,11 +2,18 @@
 
 #include "aim_telemetry.hpp"
 
-namespace arena {
+namespace arena
+{
 
-enum class BehaviorStatus { insufficient, normal, suspicious };
+enum class BehaviorStatus
+{
+    insufficient,
+    normal,
+    suspicious
+};
 
-struct BehaviorConfig {
+struct BehaviorConfig
+{
     double windowSeconds{12};
     double minSamples{120};
     double maxGapSeconds{0.2};
@@ -29,31 +36,47 @@ struct BehaviorConfig {
 
 std::optional<BehaviorConfig> loadBehaviorConfig(const std::filesystem::path& path);
 
-struct AimStatistics {
+struct AimStatistics
+{
     std::uint64_t samples{}, acquisitions{}, switches{}, shots{}, hits{};
     double seconds{}, meanSpeed{}, peakSpeed{}, peakAcceleration{}, mousePixels{};
     double meanAcquisitionMs{}, meanDirectness{}, trackingSeconds{}, trackingRatio{};
 };
 
-struct BehaviorSummary {
+struct BehaviorSummary
+{
     BehaviorStatus status{BehaviorStatus::insufficient};
     AimStatistics stats;
     unsigned score{};
     std::vector<std::string> observations;
 };
 
-class BehaviorAnalyzer {
+class BehaviorAnalyzer
+{
 public:
-    explicit BehaviorAnalyzer(BehaviorConfig config = {}) : config_(config) {}
+    explicit BehaviorAnalyzer(BehaviorConfig config = {})
+        : config_(config)
+    {
+    }
     std::optional<BehaviorSummary> ingest(const AimFrame& frame);
     void disconnect();
     BehaviorSummary current() const;
-    auto totalSamples() const { return totalSamples_; }
-    auto continuityEpoch() const { return continuityEpoch_; }
+    auto totalSamples() const
+    {
+        return totalSamples_;
+    }
+    auto continuityEpoch() const
+    {
+        return continuityEpoch_;
+    }
 
 private:
-    struct Motion { double yaw{}, pitch{}; };
-    struct Encounter {
+    struct Motion
+    {
+        double yaw{}, pitch{};
+    };
+    struct Encounter
+    {
         int target{-1};
         double started{}, path{}, peakSpeed{};
         float yaw{}, pitch{};

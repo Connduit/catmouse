@@ -2,32 +2,37 @@
 
 #include <numbers>
 
-namespace arena {
-namespace {
+namespace arena
+{
+namespace
+{
 
 constexpr double degrees = 180.0 / std::numbers::pi;
 constexpr double fullTurn = 2 * std::numbers::pi;
 
-double yawDelta(double delta) {
+double yawDelta(double delta)
+{
     return std::remainder(delta, fullTurn);
 }
 
 using behavior_detail::TargetAngles;
 
-std::optional<TargetAngles> anglesTo(const AimFrame& frame, const AimTarget& target) {
+std::optional<TargetAngles> anglesTo(const AimFrame& frame, const AimTarget& target)
+{
     const auto offset = target.position - (frame.position + Vec3{0, frame.eyeHeight, 0});
-    if (!target.visible || std::hypot(offset.x, offset.y, offset.z) < 0.001) {
+    if (!target.visible || std::hypot(offset.x, offset.y, offset.z) < 0.001)
+    {
         return std::nullopt;
     }
     const double yaw = std::atan2(offset.x, -offset.z);
     const double pitch = std::atan2(offset.y, std::hypot(offset.x, offset.z));
-    return TargetAngles{yaw, pitch, degrees * std::hypot(
-        yawDelta(yaw - frame.yaw) * std::cos((pitch + frame.pitch) / 2), pitch - frame.pitch)};
+    return TargetAngles{yaw, pitch, degrees * std::hypot(yawDelta(yaw - frame.yaw) * std::cos((pitch + frame.pitch) / 2), pitch - frame.pitch)};
 }
 
 } // namespace
 
-std::optional<BehaviorConfig> loadBehaviorConfig(const std::filesystem::path& path) {
+std::optional<BehaviorConfig> loadBehaviorConfig(const std::filesystem::path& path)
+{
     using behavior_detail::Setting;
     constexpr Setting settings[]{
         {"windowSeconds", &BehaviorConfig::windowSeconds, 2, 120},
@@ -52,33 +57,40 @@ std::optional<BehaviorConfig> loadBehaviorConfig(const std::filesystem::path& pa
     BehaviorConfig config;
     std::ifstream in(path);
     in.imbue(std::locale::classic());
-    if (!in) {
+    if (!in)
+    {
         return std::nullopt;
     }
-    for (std::string key; in >> key;) {
-        const auto setting = std::ranges::find_if(settings, [&](const auto& item) {
-            return key == item.name;
-        });
+    for (std::string key; in >> key;)
+    {
+        const auto setting = std::ranges::find_if(settings, [&](const auto& item)
+                                                  {
+                                                      return key == item.name;
+                                                  });
         double value{};
         if (setting == std::end(settings) || !(in >> value) ||
-            !std::isfinite(value) || value < setting->low || value > setting->high) {
+            !std::isfinite(value) || value < setting->low || value > setting->high)
+        {
             return std::nullopt;
         }
         config.*(setting->value) = value;
     }
-    if (!in.eof() || config.lockDegrees >= config.attentionDegrees) {
+    if (!in.eof() || config.lockDegrees >= config.attentionDegrees)
+    {
         return std::nullopt;
     }
     return config;
 }
 
-void BehaviorAnalyzer::resetWindow() {
+void BehaviorAnalyzer::resetWindow()
+{
     stats_ = {};
     trackedTime_ = acquisitionTime_ = directPaths_ = speedIntegral_ = 0;
     rapidAcquisitions_ = rapidSwitches_ = 0;
 }
 
-void BehaviorAnalyzer::disconnect() {
+void BehaviorAnalyzer::disconnect()
+{
     ++continuityEpoch_;
     previous_.reset();
     velocity_.reset();
@@ -87,20 +99,24 @@ void BehaviorAnalyzer::disconnect() {
     resetWindow();
 }
 
-std::optional<BehaviorSummary> BehaviorAnalyzer::ingest(const AimFrame& frame) {
-    if (frame.sequence <= lastSequence_) {
+std::optional<BehaviorSummary> BehaviorAnalyzer::ingest(const AimFrame& frame)
+{
+    if (frame.sequence <= lastSequence_)
+    {
         return std::nullopt;
     }
-    if (!validAimFrame(frame) || frame.time <= lastTimestamp_) {
+    if (!validAimFrame(frame) || frame.time <= lastTimestamp_)
+    {
         disconnect();
         lastSequence_ = frame.sequence;
         return std::nullopt;
     }
     const bool contiguous = previous_ && frame.sequence == lastSequence_ + 1 &&
-        frame.time - lastTimestamp_ >= 0.0001 &&
-        frame.time - lastTimestamp_ <= config_.maxGapSeconds &&
-        frame.frameTime <= config_.maxGapSeconds;
-    if (previous_ && !contiguous) {
+                            frame.time - lastTimestamp_ >= 0.0001 &&
+                            frame.time - lastTimestamp_ <= config_.maxGapSeconds &&
+                            frame.frameTime <= config_.maxGapSeconds;
+    if (previous_ && !contiguous)
+    {
         disconnect();
     }
     lastSequence_ = frame.sequence;
@@ -109,10 +125,12 @@ std::optional<BehaviorSummary> BehaviorAnalyzer::ingest(const AimFrame& frame) {
     ++stats_.samples;
     stats_.shots += frame.shots;
     stats_.hits += frame.hits;
-    if (previous_) {
+    if (previous_)
+    {
         const double dt = frame.time - previous_->time;
         stats_.seconds += dt;
-        if (frame.continuous && previous_->continuous) {
+        if (frame.continuous && previous_->continuous)
+        {
             const double pitchScale = std::cos((frame.pitch + previous_->pitch) / 2);
             const Motion velocity{degrees * yawDelta(frame.yaw - previous_->yaw) * pitchScale / dt,
                                   degrees * (frame.pitch - previous_->pitch) / dt};
@@ -120,22 +138,27 @@ std::optional<BehaviorSummary> BehaviorAnalyzer::ingest(const AimFrame& frame) {
             speedIntegral_ += speed * dt;
             stats_.peakSpeed = std::max(stats_.peakSpeed, speed);
             stats_.mousePixels += std::hypot(frame.mouseX, frame.mouseY);
-            if (velocity_) {
+            if (velocity_)
+            {
                 const double accel = std::hypot(velocity.yaw - velocity_->yaw,
-                                                velocity.pitch - velocity_->pitch) / ((dt + previousDt_) / 2);
+                                                velocity.pitch - velocity_->pitch) /
+                                     ((dt + previousDt_) / 2);
                 stats_.peakAcceleration = std::max(stats_.peakAcceleration, accel);
             }
             velocity_ = velocity;
             previousDt_ = dt;
             observeTargets(frame, dt, speed * dt, speed);
-        } else {
+        }
+        else
+        {
             velocity_.reset();
             encounter_ = {};
             lastLock_ = -1;
         }
     }
     previous_ = frame;
-    if (stats_.seconds < config_.windowSeconds) {
+    if (stats_.seconds < config_.windowSeconds)
+    {
         return std::nullopt;
     }
     auto summary = current();
@@ -144,60 +167,76 @@ std::optional<BehaviorSummary> BehaviorAnalyzer::ingest(const AimFrame& frame) {
 }
 
 void BehaviorAnalyzer::observeTargets(const AimFrame& frame, double dt, double movement,
-                                      double speed) {
+                                      double speed)
+{
     int best = -1;
     double bestError = config_.attentionDegrees;
-    for (std::size_t i = 0; i < frame.enemies.size(); ++i) {
-        if (const auto target = anglesTo(frame, frame.enemies[i]); target && target->error < bestError) {
+    for (std::size_t i = 0; i < frame.enemies.size(); ++i)
+    {
+        if (const auto target = anglesTo(frame, frame.enemies[i]); target && target->error < bestError)
+        {
             best = static_cast<int>(i);
             bestError = target->error;
         }
     }
-    if (best < 0) {
+    if (best < 0)
+    {
         encounter_ = {};
         return;
     }
-    if (encounter_.target != best) {
+    if (encounter_.target != best)
+    {
         encounter_ = {best, frame.time, 0, 0, frame.yaw, frame.pitch};
-        if (bestError <= config_.lockDegrees) {
+        if (bestError <= config_.lockDegrees)
+        {
             // Count a one-frame acquisition only with a visible, previously off-center target.
             const auto prior = anglesTo(*previous_, previous_->enemies[best]);
-            if (prior && prior->error > config_.lockDegrees) {
+            if (prior && prior->error > config_.lockDegrees)
+            {
                 encounter_.started = previous_->time;
                 encounter_.yaw = previous_->yaw;
                 encounter_.pitch = previous_->pitch;
-            } else {
+            }
+            else
+            {
                 encounter_.locked = true;
-                if (lastLock_ < 0) {
+                if (lastLock_ < 0)
+                {
                     lastLock_ = best;
                     lastLockTime_ = frame.time;
                 }
             }
-        } else {
+        }
+        else
+        {
             return;
         }
     }
-    if (encounter_.locked && bestError > config_.lockDegrees * 2) {
+    if (encounter_.locked && bestError > config_.lockDegrees * 2)
+    {
         encounter_ = {best, frame.time, 0, 0, frame.yaw, frame.pitch};
         return;
     }
     encounter_.path += movement;
     encounter_.peakSpeed = std::max(encounter_.peakSpeed, speed);
-    if (!encounter_.locked && bestError <= config_.lockDegrees) {
+    if (!encounter_.locked && bestError <= config_.lockDegrees)
+    {
         encounter_.locked = true;
         const double elapsed = frame.time - encounter_.started;
         const double displacement = degrees * std::hypot(
-            yawDelta(frame.yaw - encounter_.yaw) * std::cos((frame.pitch + encounter_.pitch) / 2),
-            frame.pitch - encounter_.pitch);
+                                                  yawDelta(frame.yaw - encounter_.yaw) * std::cos((frame.pitch + encounter_.pitch) / 2),
+                                                  frame.pitch - encounter_.pitch);
         const double directness = encounter_.path > 0
-            ? std::min(1.0, displacement / encounter_.path) : 0;
+                                      ? std::min(1.0, displacement / encounter_.path)
+                                      : 0;
         ++stats_.acquisitions;
         acquisitionTime_ += elapsed;
         directPaths_ += directness;
         const bool rapid = elapsed <= config_.fastSeconds && encounter_.peakSpeed >= config_.snapSpeed &&
                            directness >= config_.directness;
         rapidAcquisitions_ += rapid;
-        if (lastLock_ >= 0 && lastLock_ != best) {
+        if (lastLock_ >= 0 && lastLock_ != best)
+        {
             ++stats_.switches;
             rapidSwitches_ += rapid && frame.time - lastLockTime_ <= config_.switchSeconds;
         }
@@ -205,29 +244,32 @@ void BehaviorAnalyzer::observeTargets(const AimFrame& frame, double dt, double m
         lastLockTime_ = frame.time;
     }
 
-    if (encounter_.locked && bestError <= config_.lockDegrees && lastLock_ == best) {
+    if (encounter_.locked && bestError <= config_.lockDegrees && lastLock_ == best)
+    {
         lastLockTime_ = frame.time;
     }
     const auto target = anglesTo(frame, frame.enemies[best]);
     const auto prior = anglesTo(*previous_, previous_->enemies[best]);
-    if (target && prior && encounter_.locked) {
+    if (target && prior && encounter_.locked)
+    {
         const double yawStep = yawDelta(target->yaw - prior->yaw);
         const double pitchStep = target->pitch - prior->pitch;
         const double scale = std::cos((target->pitch + prior->pitch) / 2);
         const double targetSpeed = degrees * std::hypot(yawStep * scale, pitchStep) / dt;
-        if (targetSpeed >= config_.movingDegreesPerSecond) {
+        if (targetSpeed >= config_.movingDegreesPerSecond)
+        {
             stats_.trackingSeconds += dt;
-            const double errorSpeed = degrees * std::hypot(
-                yawDelta(frame.yaw - previous_->yaw - yawStep) * scale,
-                frame.pitch - previous_->pitch - pitchStep) / dt;
-            if (bestError <= config_.lockDegrees && errorSpeed <= config_.trackingErrorSpeed) {
+            const double errorSpeed = degrees * std::hypot(yawDelta(frame.yaw - previous_->yaw - yawStep) * scale, frame.pitch - previous_->pitch - pitchStep) / dt;
+            if (bestError <= config_.lockDegrees && errorSpeed <= config_.trackingErrorSpeed)
+            {
                 trackedTime_ += dt;
             }
         }
     }
 }
 
-BehaviorSummary BehaviorAnalyzer::current() const {
+BehaviorSummary BehaviorAnalyzer::current() const
+{
     BehaviorSummary summary;
     summary.stats = stats_;
     auto& stats = summary.stats;
@@ -237,12 +279,15 @@ BehaviorSummary BehaviorAnalyzer::current() const {
     stats.trackingRatio = stats.trackingSeconds ? trackedTime_ / stats.trackingSeconds : 0;
     if (stats.samples < config_.minSamples ||
         (stats.acquisitions < config_.minAcquisitions && stats.trackingSeconds < config_.trackingSeconds &&
-         stats.shots < config_.minShots)) {
+         stats.shots < config_.minShots))
+    {
         return summary;
     }
     summary.status = BehaviorStatus::normal;
-    const auto add = [&](bool contributes, unsigned weight, std::string description) {
-        if (contributes) {
+    const auto add = [&](bool contributes, unsigned weight, std::string description)
+    {
+        if (contributes)
+        {
             summary.score += weight;
             summary.observations.push_back(std::move(description));
         }
@@ -256,7 +301,8 @@ BehaviorSummary BehaviorAnalyzer::current() const {
     add(stats.shots >= config_.minShots &&
             static_cast<double>(stats.hits) / stats.shots >= config_.accuracyRatio,
         20, "High hit rate over enough shots");
-    if (summary.score >= config_.suspiciousScore && summary.observations.size() >= 2) {
+    if (summary.score >= config_.suspiciousScore && summary.observations.size() >= 2)
+    {
         summary.status = BehaviorStatus::suspicious;
     }
     return summary;

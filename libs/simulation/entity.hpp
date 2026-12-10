@@ -2,18 +2,24 @@
 
 #include "math.hpp"
 
-namespace arena {
+namespace arena
+{
 
-struct Vitality {
+struct Vitality
+{
     int health{100};
     float respawnTime{};
 
-    bool alive() const { return health > 0; }
+    bool alive() const
+    {
+        return health > 0;
+    }
     void damage(int amount);
     bool readyToRespawn(float dt);
 };
 
-struct Bot {
+struct Bot
+{
     Vec3 home;
     float patrolDistance{};
     Vec3 position{home};
@@ -21,7 +27,10 @@ struct Bot {
     float phase{};
     float cooldown{};
 
-    Box bounds() const { return bodyBox(position, 0.42f, 1.65f); }
+    Box bounds() const
+    {
+        return bodyBox(position, 0.42f, 1.65f);
+    }
     void update(float dt);
 };
 

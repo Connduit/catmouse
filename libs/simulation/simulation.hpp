@@ -5,30 +5,52 @@
 
 #include <array>
 
-namespace arena {
+namespace arena
+{
 
-struct GameplayLedger {
+struct GameplayLedger
+{
     int health{Vitality{}.health};
     int rounds{Weapon::capacity};
     int reserve{Weapon{}.reserve};
 };
 
-struct TickEvents {
+struct TickEvents
+{
     bool shot{}, hit{}, respawned{};
 };
 
-class Simulation {
+class Simulation
+{
 public:
     static constexpr double tickSeconds = 1.0 / 120.0;
     TickEvents tick(const Command& command);
     bool visibleFromPlayer(const Bot& bot) const;
 
-    const Player& player() const { return player_; }
-    const Weapon& weapon() const { return weapon_; }
-    const auto& bots() const { return bots_; }
-    const auto& solids() const { return solids_; }
-    float hitIndicator() const { return hitIndicator_; }
-    const GameplayLedger& gameplayLedger() const { return gameplayLedger_; }
+    const Player& player() const
+    {
+        return player_;
+    }
+    const Weapon& weapon() const
+    {
+        return weapon_;
+    }
+    const auto& bots() const
+    {
+        return bots_;
+    }
+    const auto& solids() const
+    {
+        return solids_;
+    }
+    float hitIndicator() const
+    {
+        return hitIndicator_;
+    }
+    const GameplayLedger& gameplayLedger() const
+    {
+        return gameplayLedger_;
+    }
 
 private:
 #ifdef ARENALAB_ENABLE_MEMORY_READER_ACCESS
@@ -41,8 +63,7 @@ private:
     Weapon weapon_;
     std::array<Bot, 4> bots_{
         Bot{{0, 0, -6}, 0}, Bot{{-7, 0, -4}, 0},
-        Bot{{5, 0, -9}, 3}, Bot{{-6, 0, 2}, 2}
-    };
+        Bot{{5, 0, -9}, 3}, Bot{{-6, 0, 2}, 2}};
     std::array<Box, 10> solids_{
         Box{{-15, -1, -15}, {15, 0, 15}},
         Box{{-15, 6, -15}, {15, 7, 15}},

@@ -2,9 +2,11 @@
 
 #include <raylib.h>
 
-namespace arena {
+namespace arena
+{
 
-Vec3 InputBuffer::sample() {
+Vec3 InputBuffer::sample()
+{
     const Vector2 mouse = GetMouseDelta();
     constexpr float radiansPerPixel = 0.0025f;
     pending_.yawDelta += mouse.x * radiansPerPixel;
@@ -19,7 +21,8 @@ Vec3 InputBuffer::sample() {
     return {mouse.x, mouse.y, 0};
 }
 
-Command InputBuffer::consume() {
+Command InputBuffer::consume()
+{
     Command command = pending_;
     command.fire |= firePressed_;
     pending_.yawDelta = 0;

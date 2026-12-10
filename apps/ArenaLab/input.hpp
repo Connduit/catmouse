@@ -2,9 +2,11 @@
 
 #include "player.hpp"
 
-namespace arena {
+namespace arena
+{
 
-class InputBuffer {
+class InputBuffer
+{
 public:
     Vec3 sample();
     Command consume();

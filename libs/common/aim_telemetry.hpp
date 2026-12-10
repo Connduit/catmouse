@@ -11,14 +11,17 @@
 #include <locale>
 #include <vector>
 
-namespace arena {
+namespace arena
+{
 
-struct AimTarget {
+struct AimTarget
+{
     Vec3 position;
     bool visible{};
 };
 
-struct AimFrame {
+struct AimFrame
+{
     std::uint64_t sequence{};
     double time{}, frameTime{};
     Vec3 position;
@@ -30,23 +33,27 @@ struct AimFrame {
 
 inline constexpr std::size_t aimHistoryLimit = 384;
 
-inline auto aimTelemetryPath(const std::filesystem::path& directory, std::uint32_t pid) {
+inline auto aimTelemetryPath(const std::filesystem::path& directory, std::uint32_t pid)
+{
     return directory / ("ArenaLab." + std::to_string(pid) + ".aim");
 }
 
-inline bool publishAimFrames(const std::filesystem::path& path, const std::deque<AimFrame>& frames) {
+inline bool publishAimFrames(const std::filesystem::path& path, const std::deque<AimFrame>& frames)
+{
     auto temporary = path;
     temporary += ".tmp";
     std::ofstream out(temporary);
     out.imbue(std::locale::classic());
     out << "arena-aim-v2 " << unixMilliseconds() << ' ' << frames.size() << '\n'
         << std::setprecision(std::numeric_limits<double>::max_digits10);
-    for (const auto& f : frames) {
+    for (const auto& f : frames)
+    {
         out << f.sequence << ' ' << f.time << ' ' << f.frameTime << ' '
             << f.position.x << ' ' << f.position.y << ' ' << f.position.z << ' '
             << f.eyeHeight << ' ' << f.yaw << ' ' << f.pitch << ' ' << f.roll << ' ' << f.mouseX << ' ' << f.mouseY << ' '
             << f.shots << ' ' << f.hits << ' ' << f.continuous;
-        for (const auto& enemy : f.enemies) {
+        for (const auto& enemy : f.enemies)
+        {
             out << ' ' << enemy.position.x << ' ' << enemy.position.y << ' '
                 << enemy.position.z << ' ' << enemy.visible;
         }
@@ -54,14 +61,17 @@ inline bool publishAimFrames(const std::filesystem::path& path, const std::deque
     }
     out.close();
     std::error_code error;
-    if (out) {
+    if (out)
+    {
         std::filesystem::rename(temporary, path, error);
     }
     return out && !error;
 }
 
-inline bool validAimFrame(const AimFrame& frame) {
-    const auto valid = [](Vec3 v) {
+inline bool validAimFrame(const AimFrame& frame)
+{
+    const auto valid = [](Vec3 v)
+    {
         return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z) &&
                std::abs(v.x) < 10000 && std::abs(v.y) < 10000 && std::abs(v.z) < 10000;
     };
@@ -70,12 +80,17 @@ inline bool validAimFrame(const AimFrame& frame) {
            valid(frame.position) && std::abs(frame.eyeHeight) <= 10 && std::abs(frame.yaw) <= 3.142f &&
            std::abs(frame.pitch) <= 1.571f && std::abs(frame.roll) <= 3.142f &&
            std::isfinite(frame.mouseX) && std::isfinite(frame.mouseY) && frame.hits <= frame.shots && frame.shots <= 16 &&
-           std::ranges::all_of(frame.enemies, [&](const auto& enemy) { return valid(enemy.position); });
+           std::ranges::all_of(frame.enemies, [&](const auto& enemy)
+                               {
+                                   return valid(enemy.position);
+                               });
 }
 
-inline std::optional<std::vector<AimFrame>> readAimFrames(const std::filesystem::path& path) {
+inline std::optional<std::vector<AimFrame>> readAimFrames(const std::filesystem::path& path)
+{
     std::error_code error;
-    if (std::filesystem::file_size(path, error) > 256 * 1024 || error) {
+    if (std::filesystem::file_size(path, error) > 256 * 1024 || error)
+    {
         return std::nullopt;
     }
     std::ifstream in(path);
@@ -84,23 +99,29 @@ inline std::optional<std::vector<AimFrame>> readAimFrames(const std::filesystem:
     long long published{};
     std::size_t count{};
     if (!(in >> version >> published >> count) || (version != "arena-aim-v1" && version != "arena-aim-v2") ||
-        !freshTelemetry(published, unixMilliseconds()) || count == 0 || count > aimHistoryLimit) {
+        !freshTelemetry(published, unixMilliseconds()) || count == 0 || count > aimHistoryLimit)
+    {
         return std::nullopt;
     }
     std::vector<AimFrame> frames(count);
-    for (auto& f : frames) {
+    for (auto& f : frames)
+    {
         if (!(in >> f.sequence >> f.time >> f.frameTime >> f.position.x >> f.position.y >>
               f.position.z >> f.eyeHeight >> f.yaw >> f.pitch) ||
             (version == "arena-aim-v2" && !(in >> f.roll)) ||
-            !(in >> f.mouseX >> f.mouseY >> f.shots >> f.hits >> f.continuous)) {
+            !(in >> f.mouseX >> f.mouseY >> f.shots >> f.hits >> f.continuous))
+        {
             return std::nullopt;
         }
-        for (auto& enemy : f.enemies) {
-            if (!(in >> enemy.position.x >> enemy.position.y >> enemy.position.z >> enemy.visible)) {
+        for (auto& enemy : f.enemies)
+        {
+            if (!(in >> enemy.position.x >> enemy.position.y >> enemy.position.z >> enemy.visible))
+            {
                 return std::nullopt;
             }
         }
-        if (!validAimFrame(f)) {
+        if (!validAimFrame(f))
+        {
             return std::nullopt;
         }
     }

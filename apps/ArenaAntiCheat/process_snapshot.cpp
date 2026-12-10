@@ -8,30 +8,37 @@
 #include <tlhelp32.h>
 #include <memory>
 
-namespace arena {
+namespace arena
+{
 namespace fs = std::filesystem;
-namespace {
+namespace
+{
 
 constexpr std::size_t maxCodeBytes = 32 * 1024 * 1024;
 
-std::optional<CodeSnapshot> sampleImage(std::uint32_t pid, const MODULEENTRY32W& module) {
+std::optional<CodeSnapshot> sampleImage(std::uint32_t pid, const MODULEENTRY32W& module)
+{
     const std::unique_ptr<void, decltype(&CloseHandle)> process(
         OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid), CloseHandle);
-    if (!process) {
+    if (!process)
+    {
         return std::nullopt;
     }
     const auto base = reinterpret_cast<std::uintptr_t>(module.modBaseAddr);
     const auto limit = base + module.modBaseSize;
     CodeSnapshot regions;
     std::size_t total = 0;
-    for (auto address = base; address < limit;) {
+    for (auto address = base; address < limit;)
+    {
         MEMORY_BASIC_INFORMATION region{};
         if (!VirtualQueryEx(process.get(), reinterpret_cast<const void*>(address),
-                            &region, sizeof(region))) {
+                            &region, sizeof(region)))
+        {
             return std::nullopt;
         }
         const auto next = reinterpret_cast<std::uintptr_t>(region.BaseAddress) + region.RegionSize;
-        if (next <= address) {
+        if (next <= address)
+        {
             return std::nullopt;
         }
         const auto protection = region.Protect & 0xff;
@@ -39,22 +46,27 @@ std::optional<CodeSnapshot> sampleImage(std::uint32_t pid, const MODULEENTRY32W&
             reinterpret_cast<std::uintptr_t>(region.AllocationBase) == base &&
             !(region.Protect & PAGE_GUARD) &&
             (protection == PAGE_EXECUTE_READ || protection == PAGE_EXECUTE_READWRITE ||
-             protection == PAGE_EXECUTE_WRITECOPY)) {
+             protection == PAGE_EXECUTE_WRITECOPY))
+        {
             const auto size = (next < limit ? next : limit) - address;
-            if (size > maxCodeBytes - total) {
+            if (size > maxCodeBytes - total)
+            {
                 return std::nullopt;
             }
             total += size;
             auto& bytes = regions.emplace_back(address, std::vector<std::byte>(size)).second;
             SIZE_T read{};
             if (!ReadProcessMemory(process.get(), reinterpret_cast<const void*>(address),
-                                   bytes.data(), bytes.size(), &read) || read != bytes.size()) {
+                                   bytes.data(), bytes.size(), &read) ||
+                read != bytes.size())
+            {
                 return std::nullopt;
             }
         }
         address = next;
     }
-    if (regions.empty()) {
+    if (regions.empty())
+    {
         return std::nullopt;
     }
     return regions;
@@ -62,10 +74,12 @@ std::optional<CodeSnapshot> sampleImage(std::uint32_t pid, const MODULEENTRY32W&
 
 } // namespace
 
-ModuleSet systemModuleRoots() {
+ModuleSet systemModuleRoots()
+{
     wchar_t directory[MAX_PATH]{};
     const auto length = GetWindowsDirectoryW(directory, MAX_PATH);
-    if (length > 0 && length < MAX_PATH) {
+    if (length > 0 && length < MAX_PATH)
+    {
         return {fs::path(directory) / "System32", fs::path(directory) / "SysWOW64",
                 fs::path(directory) / "WinSxS"};
     }
@@ -73,31 +87,39 @@ ModuleSet systemModuleRoots() {
 }
 
 ProcessSnapshot sampleProcess(std::uint32_t pid, const fs::path& executable,
-                              bool modules, bool code) {
+                              bool modules, bool code)
+{
     ProcessSnapshot result;
-    if (!modules && !code) {
+    if (!modules && !code)
+    {
         return result;
     }
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
-    if (snapshot == INVALID_HANDLE_VALUE) {
+    if (snapshot == INVALID_HANDLE_VALUE)
+    {
         return result;
     }
     const std::unique_ptr<void, decltype(&CloseHandle)> owner(snapshot, CloseHandle);
     MODULEENTRY32W entry{};
     entry.dwSize = sizeof(entry);
-    if (Module32FirstW(snapshot, &entry)) {
+    if (Module32FirstW(snapshot, &entry))
+    {
         ModuleSet paths;
-        do {
+        do
+        {
             const fs::path path(entry.szExePath);
-            if (modules) {
+            if (modules)
+            {
                 paths.emplace(path);
             }
             std::error_code error;
-            if (code && fs::equivalent(path, executable, error)) {
+            if (code && fs::equivalent(path, executable, error))
+            {
                 result.code = sampleImage(pid, entry);
             }
         } while (Module32NextW(snapshot, &entry));
-        if (GetLastError() == ERROR_NO_MORE_FILES && modules) {
+        if (GetLastError() == ERROR_NO_MORE_FILES && modules)
+        {
             result.modules = std::move(paths);
         }
     }

@@ -4,7 +4,8 @@
 
 #include <raylib.h>
 
-namespace arena {
+namespace arena
+{
 
 void render(const Simulation& simulation, Font hudFont);
 

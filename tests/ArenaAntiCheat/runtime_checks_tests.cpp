@@ -6,18 +6,22 @@
 
 #include <process.h>
 
-namespace {
+namespace
+{
 using namespace arena;
 using enum CheckState;
 
-void expect(bool ok, const char* message) {
-    if (!ok) {
+void expect(bool ok, const char* message)
+{
+    if (!ok)
+    {
         std::cerr << message << '\n';
         std::exit(EXIT_FAILURE);
     }
 }
 
-GameplayTelemetry report(const Simulation& game) {
+GameplayTelemetry report(const Simulation& game)
+{
     const auto& ledger = game.gameplayLedger();
     return {unixMilliseconds(), game.player().life.health, game.weapon().rounds,
             game.weapon().reserve, ledger.health, ledger.rounds, ledger.reserve,
@@ -25,7 +29,8 @@ GameplayTelemetry report(const Simulation& game) {
 }
 }
 
-int main(int, char** argv) {
+int main(int, char** argv)
+{
     RuntimeCheck runtime;
     CodeSnapshot code{{0x1000, {std::byte{1}, std::byte{2}}}};
     expect(runtime.inspect(std::nullopt).state == unavailable, "Denied memory access");
@@ -45,22 +50,25 @@ int main(int, char** argv) {
     const std::filesystem::path driver{"C:/Windows/System32/driver.dll"};
     const ModuleSet trusted{"C:/Windows/System32"};
     expect(modules.inspect(ModuleSet{gameImage, overlay}, trusted)
-               .finding.state == baseline, "Initial module baseline");
+                   .finding.state == baseline,
+           "Initial module baseline");
     const auto legitimate = modules.inspect(ModuleSet{gameImage, driver}, trusted);
-    expect(legitimate.finding.state == normal && legitimate.loaded.contains(driver)
-               && legitimate.unloaded.contains(overlay),
+    expect(legitimate.finding.state == normal && legitimate.loaded.contains(driver) && legitimate.unloaded.contains(overlay),
            "Known system roots and module transitions");
     expect(modules.inspect(ModuleSet{gameImage, "C:/Windows/System32-other/unknown.dll"}, trusted)
-               .finding.state == suspicious, "Lookalike system root");
+                   .finding.state == suspicious,
+           "Lookalike system root");
 
     Simulation game;
     bool sawDamage = false, sawShot = false, sawReload = false, sawRespawn = false;
     auto previous = report(game);
-    for (int i = 0; i < 6000; ++i) {
+    for (int i = 0; i < 6000; ++i)
+    {
         game.tick({.forward = i % 1200 < 200 ? 1.0f : 0.0f, .fire = i % 1200 < 250});
         const auto current = report(game);
         expect(current.health == current.expectedHealth && current.rounds == current.expectedRounds &&
-                   current.reserve == current.expectedReserve, "Ordinary tick and ledger disagree");
+                   current.reserve == current.expectedReserve,
+               "Ordinary tick and ledger disagree");
         expect(checkHealth(current).state == normal && checkAmmo(current).state == normal,
                "Ordinary gameplay must pass");
         sawDamage |= current.health < previous.health;

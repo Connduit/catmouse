@@ -149,27 +149,28 @@ display `N/A` when access or a live snapshot is unavailable. Use ArenaLab and
 ArenaCheat from the same build configuration and source tree. Live access
 depends on OS permissions and the state layout matching between the programs.
 The GUI logs detection transitions and toggle changes to `ArenaCheat.log`.
-The Aimbot control is a disabled placeholder. Its display does not indicate
-that an aim experiment ran.
+The Aimbot control toggles a placeholder for the local ArenaLab simulation.
+The placeholder has no target selection or angle calculation.
 
 ArenaCheat's entry point is in `apps/ArenaCheat/src/main.cpp`. The application
-in `core` owns the window and font lifetime and coordinates the live session.
-`ProcessManager` finds ArenaLab, `core/memory` handles memory access, and
-`features` contains the individual feature classes. The `gui` module draws
-the Live Game view, and `diagnostics` records transitions. See [ArenaCheat resources](apps/ArenaCheat/resources/README.md)
+in `core` coordinates the update and rendering loop. `ApplicationWindow` owns the
+window and font lifetime. `ProcessManager` finds ArenaLab, `Memory` handles
+process attachment and data access, and `Game` maintains the latest
+observation. `FeatureManager` runs enabled features, `Menu` draws the Live
+Game view, and `SessionLog` records transitions. See [ArenaCheat resources](apps/ArenaCheat/resources/README.md)
 for the shared font and its runtime location.
 
 ### Live snapshots
 
-`ArenaLabMemoryReader` keeps process addresses and handles private. Successful
+`Memory` keeps process addresses and handles private. Successful
 reads produce a locally owned snapshot grouped into player, weapon, bot
 statistics, and metadata. The steady-clock timestamp records when the reads
 finished. Successful samples advance the sequence within one attachment,
 starting at 1. The underlying reads happen separately while the game runs,
 so fields may reflect different simulation ticks.
 
-`LiveGameSession` selects the target and passes each read result to the menu.
-Feature toggles remain session settings. A failed read returns a status with
+The menu reads the latest observation from `Game`. Feature toggles are
+stored in `FeatureManager`. A failed read returns a status with
 no snapshot, and a missing or replaced target clears the prior observation.
 A successful observation at least one second old is stale. The GUI hides
 stale and unavailable values and disables their controls.

@@ -11,10 +11,13 @@
 
 #include <windows.h>
 
-namespace {
+namespace
+{
 
-void check(bool condition, std::string_view message) {
-    if (!condition) {
+void check(bool condition, std::string_view message)
+{
+    if (!condition)
+    {
         std::cerr << message << '\n';
         std::exit(EXIT_FAILURE);
     }
@@ -29,19 +32,22 @@ volatile ArenaLabStateAnchor g_testAnchor{
     .versionField = arenaLabStateVersion,
 };
 
-std::filesystem::path currentExecutable() {
+std::filesystem::path currentExecutable()
+{
     wchar_t path[32768] = {};
     GetModuleFileNameW(nullptr, path, 32768);
     return std::filesystem::path(path);
 }
 
-std::uint32_t currentPid() {
+std::uint32_t currentPid()
+{
     return GetCurrentProcessId();
 }
 
 } // namespace
 
-int main() {
+int main()
+{
     const ArenaLabSnapshot empty;
     check(empty.player.health == 0 && empty.weapon.rounds == 0 && empty.bots.total == 0 &&
               empty.metadata.freshnessAt(SnapshotMetadata::Clock::now()) == ObservationFreshness::unavailable,
@@ -51,7 +57,8 @@ int main() {
           "Default read result must not contain a snapshot");
 
     Simulation simulation;
-    for (std::size_t i = 0; i < sizeof(arenaLabStateMagic); ++i) {
+    for (std::size_t i = 0; i < sizeof(arenaLabStateMagic); ++i)
+    {
         g_testAnchor.tag[i] = arenaLabStateMagic[i];
     }
     g_testAnchor.simulationAddress = reinterpret_cast<std::uintptr_t>(&simulation);
@@ -87,13 +94,17 @@ int main() {
               result.freshnessAt(first.observedAt + std::chrono::seconds(1)) == ObservationFreshness::stale,
           "A successful read starts fresh and ages into stale");
     check(result.freshnessAt(first.observedAt - std::chrono::milliseconds(1)) ==
-              ObservationFreshness::unavailable, "A time before capture cannot be fresh");
+              ObservationFreshness::unavailable,
+          "A time before capture cannot be fresh");
 
     // Let the weapon cooldown expire before firing a second shot.
-    while (simulation.weapon().cooldown > 0.0f) {
+    while (simulation.weapon().cooldown > 0.0f)
+    {
         simulation.tick({});
     }
     simulation.tick({.fire = true});
+    check(reader.connect(currentPid(), currentExecutable()),
+          "Connecting to the same process must reuse the attachment");
     result = reader.refresh();
     check(result.status == MemoryReadStatus::ok && result.snapshot, "Reader must continue to refresh");
     check(result.snapshot->weapon.rounds == expectedRounds - 1,
@@ -116,5 +127,7 @@ int main() {
     const auto restarted = reader.refresh();
     check(restarted.snapshot && restarted.snapshot->metadata.sequence == 1,
           "A new attachment starts a fresh sequence");
+    check(!reader.connect(0, {}) && !reader.attached() && !reader.refresh().snapshot,
+          "An invalid replacement target must clear the previous attachment");
     return 0;
 }

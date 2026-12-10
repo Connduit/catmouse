@@ -11,16 +11,28 @@
 #include <fstream>
 #include <string>
 
-namespace arena::anticheat {
+namespace arena::anticheat
+{
 
-struct Event {
+struct Event
+{
     std::string title;
     bool warning;
 };
 
-enum Category { executable, runtime, modules, health, ammunition, lifecycle, categoryCount };
+enum Category
+{
+    executable,
+    runtime,
+    modules,
+    health,
+    ammunition,
+    lifecycle,
+    categoryCount
+};
 
-struct Check {
+struct Check
+{
     bool enabled{true};
     unsigned count{};
     arena::CheckState state{arena::CheckState::unavailable};
@@ -29,12 +41,13 @@ struct Check {
 };
 
 inline constexpr std::array names{"Executable integrity", "Runtime integrity", "Module integrity",
-                           "Health integrity", "Ammunition integrity", "Anti-cheat lifecycle"};
+                                  "Health integrity", "Ammunition integrity", "Anti-cheat lifecycle"};
 
 const char* describe(arena::Integrity integrity);
 const char* describe(arena::CheckState state);
 
-class Watch {
+class Watch
+{
 public:
     explicit Watch(const std::filesystem::path& directory);
     void start(double now);
@@ -44,8 +57,14 @@ public:
     void toggleBehavior();
     const char* behaviorStatus() const;
 
-    auto behaviorSamples() const { return behavior_.totalSamples(); }
-    bool logAvailable() const { return static_cast<bool>(log_); }
+    auto behaviorSamples() const
+    {
+        return behavior_.totalSamples();
+    }
+    bool logAvailable() const
+    {
+        return static_cast<bool>(log_);
+    }
 
     bool active{};
     double started{};

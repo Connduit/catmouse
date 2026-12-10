@@ -7,14 +7,17 @@
 
 namespace fs = std::filesystem;
 
-void expect(bool condition, std::string_view description) {
-    if (!condition) {
+void expect(bool condition, std::string_view description)
+{
+    if (!condition)
+    {
         std::cerr << description << '\n';
         std::exit(1);
     }
 }
 
-int main() {
+int main()
+{
     const auto directory = fs::path("integrity-fixture");
     fs::create_directories(directory);
     const auto game = directory / "ArenaLab.fixture";

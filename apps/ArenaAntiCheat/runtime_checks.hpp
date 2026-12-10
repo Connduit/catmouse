@@ -6,11 +6,19 @@
 #include <set>
 #include <vector>
 
-namespace arena {
+namespace arena
+{
 
-enum class CheckState { unavailable, baseline, normal, suspicious };
+enum class CheckState
+{
+    unavailable,
+    baseline,
+    normal,
+    suspicious
+};
 
-struct Finding {
+struct Finding
+{
     CheckState state{CheckState::unavailable};
     std::string expected, observed, reason;
 };
@@ -18,7 +26,8 @@ struct Finding {
 using ModuleSet = std::set<std::filesystem::path>;
 using CodeSnapshot = std::vector<std::pair<std::uintptr_t, std::vector<std::byte>>>;
 
-struct ProcessSnapshot {
+struct ProcessSnapshot
+{
     std::optional<ModuleSet> modules;
     std::optional<CodeSnapshot> code;
 };
@@ -26,7 +35,8 @@ struct ProcessSnapshot {
 ProcessSnapshot sampleProcess(std::uint32_t pid, const std::filesystem::path& executable,
                               bool modules, bool code);
 
-class RuntimeCheck {
+class RuntimeCheck
+{
 public:
     Finding inspect(std::optional<CodeSnapshot> snapshot);
 
@@ -34,12 +44,14 @@ private:
     std::optional<CodeSnapshot> baseline_;
 };
 
-struct ModuleChanges {
+struct ModuleChanges
+{
     Finding finding;
     ModuleSet loaded, unloaded;
 };
 
-class ModuleCheck {
+class ModuleCheck
+{
 public:
     ModuleChanges inspect(std::optional<ModuleSet> snapshot, const ModuleSet& trustedRoots);
 

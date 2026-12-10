@@ -2,7 +2,8 @@
 
 #include <cstdint>
 
-namespace arena {
+namespace arena
+{
 
 // Live-state anchor ArenaLab publishes in its own address space. ArenaCheat
 // scans the ArenaLab executable module for the magic bytes, then reads the
@@ -15,16 +16,16 @@ namespace arena {
 
 constexpr char arenaLabStateMagic[16] = {
     'A', 'R', 'E', 'N', 'A', 'L', 'A', 'B',
-    '_', 'S', 'T', 'A', 'T', 'E', '1', '\0'
-};
+    '_', 'S', 'T', 'A', 'T', 'E', '1', '\0'};
 
 constexpr std::uint32_t arenaLabStateVersion = 2;
 
-struct ArenaLabStateAnchor {
-    char tag[16]{};                              // arenaLabStateMagic at runtime
+struct ArenaLabStateAnchor
+{
+    char tag[16]{}; // arenaLabStateMagic at runtime
     std::uint32_t versionField{};
     std::uint32_t reserved{};
-    std::uintptr_t simulationAddress{};          // &simulation inside ArenaLab
+    std::uintptr_t simulationAddress{}; // &simulation inside ArenaLab
 };
 
 } // namespace arena
