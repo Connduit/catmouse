@@ -6,20 +6,20 @@
 #include <set>
 #include <vector>
 
-namespace arena
+namespace Arena
 {
 
-enum class CheckState
+enum class CHECK_STATE
 {
-    unavailable,
-    baseline,
-    normal,
-    suspicious
+    UNAVAILABLE,
+    BASELINE,
+    NORMAL,
+    SUSPICIOUS
 };
 
 struct Finding
 {
-    CheckState state{CheckState::unavailable};
+    CHECK_STATE state{CHECK_STATE::UNAVAILABLE};
     std::string expected, observed, reason;
 };
 
@@ -65,4 +65,4 @@ Finding checkHealth(const GameplayTelemetry& sample);
 Finding checkAmmo(const GameplayTelemetry& sample);
 Finding checkHeartbeat(const GameplayTelemetry& sample);
 
-} // namespace arena
+} // namespace Arena

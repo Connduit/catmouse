@@ -5,7 +5,7 @@
 #include <chrono>
 #include <cstdint>
 
-namespace arena
+namespace Arena
 {
 
 struct PlayerSnapshot
@@ -33,11 +33,11 @@ struct BotStatistics
     int total{};
 };
 
-enum class ObservationFreshness
+enum class OBSERVATION_FRESHNESS
 {
-    unavailable,
-    valid,
-    stale
+    UNAVAILABLE,
+    VALID,
+    STALE
 };
 
 struct SnapshotMetadata
@@ -47,15 +47,15 @@ struct SnapshotMetadata
     Clock::time_point observedAt{};
     std::uint64_t sequence{};
 
-    ObservationFreshness freshnessAt(Clock::time_point now) const
+    OBSERVATION_FRESHNESS freshnessAt(Clock::time_point now) const
     {
         if (sequence == 0 || now < observedAt)
         {
-            return ObservationFreshness::unavailable;
+            return OBSERVATION_FRESHNESS::UNAVAILABLE;
         }
         return now - observedAt >= std::chrono::seconds(1)
-                   ? ObservationFreshness::stale
-                   : ObservationFreshness::valid;
+                   ? OBSERVATION_FRESHNESS::STALE
+                   : OBSERVATION_FRESHNESS::VALID;
     }
 };
 
@@ -67,4 +67,4 @@ struct ArenaLabSnapshot
     SnapshotMetadata metadata;
 };
 
-} // namespace arena
+} // namespace Arena

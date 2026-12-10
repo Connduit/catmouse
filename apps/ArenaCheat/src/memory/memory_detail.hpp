@@ -8,7 +8,7 @@
 
 #include <cstddef>
 
-namespace arena
+namespace Arena
 {
 namespace memory_detail
 {
@@ -42,4 +42,4 @@ struct Memory::Impl
     bool writable{};
 };
 
-} // namespace arena
+} // namespace Arena

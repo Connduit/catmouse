@@ -1,6 +1,6 @@
 #include "simulation.hpp"
 
-namespace arena
+namespace Arena
 {
 namespace
 {
@@ -127,4 +127,4 @@ void Simulation::attackPlayer(Bot& bot)
     }
 }
 
-} // namespace arena
+} // namespace Arena

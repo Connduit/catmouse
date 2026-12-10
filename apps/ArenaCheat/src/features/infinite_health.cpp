@@ -3,7 +3,7 @@
 #include "memory/memory.hpp"
 #include "entity.hpp"
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
 void applyInfiniteHealth(Memory& reader)
@@ -11,4 +11,4 @@ void applyInfiniteHealth(Memory& reader)
     reader.writePlayerHealth(Vitality{}.health);
 }
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

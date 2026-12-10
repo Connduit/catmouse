@@ -2,7 +2,7 @@
 
 #include <numbers>
 
-namespace arena
+namespace Arena
 {
 namespace
 {
@@ -67,4 +67,4 @@ void Player::move(const Command& command, float dt, std::span<const Box> solids)
     velocity = {dx / dt, dy == velocity.y * dt ? velocity.y : 0.0f, dz / dt};
 }
 
-} // namespace arena
+} // namespace Arena

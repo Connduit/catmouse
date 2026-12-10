@@ -24,7 +24,7 @@ void check(bool condition, std::string_view message)
     }
 }
 
-using namespace arena;
+using namespace Arena;
 
 // The reader scans the target executable module for the anchor. For the test we
 // declare the anchor as a global in this test binary and scan the current
@@ -51,13 +51,13 @@ int main()
 {
     const ArenaLabSnapshot empty;
     check(empty.player.health == 0 && empty.weapon.rounds == 0 && empty.bots.total == 0 &&
-              empty.metadata.freshnessAt(SnapshotMetadata::Clock::now()) == ObservationFreshness::unavailable,
+              empty.metadata.freshnessAt(SnapshotMetadata::Clock::now()) == OBSERVATION_FRESHNESS::UNAVAILABLE,
           "Default snapshot is unavailable");
     const MemoryReadResult uninitialized;
-    check(uninitialized.status == MemoryReadStatus::notAttached && !uninitialized.snapshot,
+    check(uninitialized.status == MEMORY_READ_STATUS::NOT_ATTACHED && !uninitialized.snapshot,
           "Default read result must report a disconnected reader");
-    arena::cheat::Game game;
-    check(game.freshnessAt() == ObservationFreshness::unavailable,
+    Arena::Cheat::Game game;
+    check(game.freshnessAt() == OBSERVATION_FRESHNESS::UNAVAILABLE,
           "Game must start without a current observation");
 
     Simulation simulation;
@@ -81,7 +81,7 @@ int main()
           "Self-attach must succeed for the memory reader test");
 
     MemoryReadResult result = reader.refresh();
-    check(result.status == MemoryReadStatus::ok && result.snapshot,
+    check(result.status == MEMORY_READ_STATUS::OK && result.snapshot,
           "Reader must produce a snapshot of the current process");
     check(result.snapshot->player.health == expectedHealth,
           "Snapshot health must match the live simulation");
@@ -95,11 +95,11 @@ int main()
 
     const auto first = result.snapshot->metadata;
     game.update(result.snapshot);
-    check(first.sequence == 1 && game.freshnessAt(first.observedAt) == ObservationFreshness::valid &&
-              game.freshnessAt(first.observedAt + std::chrono::seconds(1)) == ObservationFreshness::stale,
+    check(first.sequence == 1 && game.freshnessAt(first.observedAt) == OBSERVATION_FRESHNESS::VALID &&
+              game.freshnessAt(first.observedAt + std::chrono::seconds(1)) == OBSERVATION_FRESHNESS::STALE,
           "A successful read starts fresh and ages into stale");
     check(game.freshnessAt(first.observedAt - std::chrono::milliseconds(1)) ==
-              ObservationFreshness::unavailable,
+              OBSERVATION_FRESHNESS::UNAVAILABLE,
           "A time before capture cannot be fresh");
 
     // Let the weapon cooldown expire before firing a second shot.
@@ -111,7 +111,7 @@ int main()
     check(reader.connect(currentPid(), currentExecutable()),
           "Connecting to the same process must reuse the attachment");
     result = reader.refresh();
-    check(result.status == MemoryReadStatus::ok && result.snapshot, "Reader must continue to refresh");
+    check(result.status == MEMORY_READ_STATUS::OK && result.snapshot, "Reader must continue to refresh");
     check(result.snapshot->weapon.rounds == expectedRounds - 1,
           "Snapshot must reflect the second consumed round");
     check(result.snapshot->metadata.sequence == 2 && result.snapshot->metadata.observedAt >= first.observedAt,
@@ -120,10 +120,10 @@ int main()
     // Clearing the simulation address must surface as simulation-unbound.
     g_testAnchor.simulationAddress = 0;
     result = reader.refresh();
-    check(result.status == MemoryReadStatus::simulationUnbound && !result.snapshot,
+    check(result.status == MEMORY_READ_STATUS::SIMULATION_UNBOUND && !result.snapshot,
           "Cleared anchor must be reported as simulation-unbound");
     game.update(result.snapshot);
-    check(!game.snapshot() && game.freshnessAt() == ObservationFreshness::unavailable,
+    check(!game.snapshot() && game.freshnessAt() == OBSERVATION_FRESHNESS::UNAVAILABLE,
           "A failed acquisition must clear the previous game observation");
     g_testAnchor.simulationAddress = reinterpret_cast<std::uintptr_t>(&simulation);
 

@@ -1,19 +1,19 @@
 #pragma once
 
-namespace arena
+namespace Arena
 {
 class Memory;
 }
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
-enum class FeatureId
+enum class FEATURE_ID
 {
-    infiniteHealth,
-    infiniteAmmo,
-    aimbot,
-    count
+    INFINITE_HEALTH,
+    INFINITE_AMMO,
+    AIMBOT,
+    COUNT
 };
 
 struct Feature
@@ -23,4 +23,4 @@ struct Feature
     bool enabled{};
 };
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

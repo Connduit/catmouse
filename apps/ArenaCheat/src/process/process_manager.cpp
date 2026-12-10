@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 namespace
 {
@@ -68,14 +68,14 @@ TargetProcess ProcessManager::scan() const
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot == INVALID_HANDLE_VALUE)
     {
-        return {TargetStatus::scanUnavailable};
+        return {TARGET_STATUS::SCAN_UNAVAILABLE};
     }
     const std::unique_ptr<void, decltype(&CloseHandle)> snapshotOwner(snapshot, CloseHandle);
     PROCESSENTRY32W entry{};
     entry.dwSize = sizeof(entry);
     if (!Process32FirstW(snapshot, &entry))
     {
-        return {TargetStatus::scanUnavailable};
+        return {TARGET_STATUS::SCAN_UNAVAILABLE};
     }
     do
     {
@@ -104,14 +104,14 @@ TargetProcess ProcessManager::scan() const
     } while (Process32NextW(snapshot, &entry));
     if (GetLastError() != ERROR_NO_MORE_FILES)
     {
-        return {TargetStatus::scanUnavailable};
+        return {TARGET_STATUS::SCAN_UNAVAILABLE};
     }
 
     if (found)
     {
-        return {TargetStatus::detected, found, std::move(foundPath)};
+        return {TARGET_STATUS::DETECTED, found, std::move(foundPath)};
     }
     return {};
 }
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace arena
+namespace Arena
 {
 
 struct GameplayTelemetry
@@ -61,4 +61,4 @@ inline bool publishTelemetry(const std::filesystem::path& path, const GameplayTe
     return output && !error;
 }
 
-} // namespace arena
+} // namespace Arena

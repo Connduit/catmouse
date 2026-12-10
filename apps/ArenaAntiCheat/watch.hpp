@@ -11,7 +11,7 @@
 #include <fstream>
 #include <string>
 
-namespace arena::anticheat
+namespace Arena::anticheat
 {
 
 struct Event
@@ -20,22 +20,22 @@ struct Event
     bool warning;
 };
 
-enum Category
+enum CATEGORY
 {
-    executable,
-    runtime,
-    modules,
-    health,
-    ammunition,
-    lifecycle,
-    categoryCount
+    EXECUTABLE,
+    RUNTIME,
+    MODULES,
+    HEALTH,
+    AMMUNITION,
+    LIFECYCLE,
+    CATEGORY_COUNT
 };
 
 struct Check
 {
     bool enabled{true};
     unsigned count{};
-    arena::CheckState state{arena::CheckState::unavailable};
+    Arena::CHECK_STATE state{Arena::CHECK_STATE::UNAVAILABLE};
     std::string lastFinding;
     bool sampled{};
 };
@@ -43,8 +43,8 @@ struct Check
 inline constexpr std::array names{"Executable integrity", "Runtime integrity", "Module integrity",
                                   "Health integrity", "Ammunition integrity", "Anti-cheat lifecycle"};
 
-const char* describe(arena::Integrity integrity);
-const char* describe(arena::CheckState state);
+const char* describe(Arena::INTEGRITY integrity);
+const char* describe(Arena::CHECK_STATE state);
 
 class Watch
 {
@@ -53,7 +53,7 @@ public:
     void start(double now);
     void stop();
     void update(double now);
-    void toggle(Category category);
+    void toggle(CATEGORY category);
     void toggleBehavior();
     const char* behaviorStatus() const;
 
@@ -69,37 +69,37 @@ public:
     bool active{};
     double started{};
     int violations{};
-    arena::TargetObservation target;
-    arena::Integrity integrity{arena::Integrity::unchecked};
+    Arena::TargetObservation target;
+    Arena::INTEGRITY integrity{Arena::INTEGRITY::UNCHECKED};
     std::deque<Event> events;
-    std::array<Check, categoryCount> checks;
+    std::array<Check, CATEGORY_COUNT> checks;
     bool behaviorEnabled{true};
     bool behaviorAvailable{};
     unsigned behavioralEvents{};
-    arena::BehaviorSummary behaviorSummary;
+    Arena::BehaviorSummary behaviorSummary;
     std::deque<Event> recentBehavior;
 
 private:
     void resetBehavior();
     void updateBehavior();
     void resetTarget();
-    void report(Category category, const arena::Finding& finding);
+    void report(CATEGORY category, const Arena::Finding& finding);
     void record(const char* category, const char* severity, std::string message,
                 const std::filesystem::path& executable = {},
                 const std::string& expected = {}, const std::string& observed = {});
     void publish(const char* state);
 
     std::ofstream log_;
-    arena::ArenaLabMonitor monitor_;
+    Arena::ArenaLabMonitor monitor_;
     std::filesystem::path statusPath_;
-    arena::BehaviorConfig behaviorConfig_;
-    arena::BehaviorAnalyzer behavior_;
+    Arena::BehaviorConfig behaviorConfig_;
+    Arena::BehaviorAnalyzer behavior_;
     bool completedBehaviorWindow_{};
-    arena::RuntimeCheck runtime_;
-    arena::ModuleCheck modules_;
-    arena::ModuleSet trustedRoots_{arena::systemModuleRoots()};
+    Arena::RuntimeCheck runtime_;
+    Arena::ModuleCheck modules_;
+    Arena::ModuleSet trustedRoots_{Arena::systemModuleRoots()};
     double nextPoll_{};
     bool heartbeatFailed_{};
 };
 
-} // namespace arena::anticheat
+} // namespace Arena::anticheat

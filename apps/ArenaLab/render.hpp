@@ -4,9 +4,9 @@
 
 #include <raylib.h>
 
-namespace arena
+namespace Arena
 {
 
 void render(const Simulation& simulation, Font hudFont);
 
-} // namespace arena
+} // namespace Arena

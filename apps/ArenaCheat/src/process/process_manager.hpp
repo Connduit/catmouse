@@ -4,19 +4,19 @@
 #include <filesystem>
 #include <vector>
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
-enum class TargetStatus
+enum class TARGET_STATUS
 {
-    notRunning,
-    detected,
-    scanUnavailable
+    NOT_RUNNING,
+    DETECTED,
+    SCAN_UNAVAILABLE
 };
 
 struct TargetProcess
 {
-    TargetStatus status{TargetStatus::notRunning};
+    TARGET_STATUS status{TARGET_STATUS::NOT_RUNNING};
     std::uint32_t pid{};
     std::filesystem::path executable;
 };
@@ -32,4 +32,4 @@ private:
     std::vector<std::filesystem::path> expectedPaths_;
 };
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

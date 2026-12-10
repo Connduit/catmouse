@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <string>
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
 class ApplicationWindow
@@ -37,4 +37,4 @@ private:
 
 int runApplication();
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

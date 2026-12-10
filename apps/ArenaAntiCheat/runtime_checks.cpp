@@ -3,25 +3,25 @@
 #include <algorithm>
 #include <utility>
 
-namespace arena
+namespace Arena
 {
 
 Finding RuntimeCheck::inspect(std::optional<CodeSnapshot> snapshot)
 {
     if (!snapshot || snapshot->empty())
     {
-        return {CheckState::unavailable};
+        return {CHECK_STATE::UNAVAILABLE};
     }
     if (!baseline_)
     {
         baseline_ = std::move(snapshot);
-        return {CheckState::baseline};
+        return {CHECK_STATE::BASELINE};
     }
     if (*snapshot == *baseline_)
     {
-        return {CheckState::normal};
+        return {CHECK_STATE::NORMAL};
     }
-    return {CheckState::suspicious, "original executable mappings and bytes",
+    return {CHECK_STATE::SUSPICIOUS, "original executable mappings and bytes",
             "main executable mappings or bytes changed",
             "Executable memory differs from the first readable sample"};
 }
@@ -36,9 +36,9 @@ ModuleChanges ModuleCheck::inspect(std::optional<ModuleSet> snapshot, const Modu
     {
         previous_ = *snapshot;
         baseline_ = std::move(snapshot);
-        return {{CheckState::baseline}};
+        return {{CHECK_STATE::BASELINE}};
     }
-    ModuleChanges changes{{CheckState::normal}};
+    ModuleChanges changes{{CHECK_STATE::NORMAL}};
     for (const auto& module : *snapshot)
     {
         if (!previous_.contains(module))
@@ -56,9 +56,9 @@ ModuleChanges ModuleCheck::inspect(std::optional<ModuleSet> snapshot, const Modu
                                                  });
         if (!trusted)
         {
-            if (changes.finding.state != CheckState::suspicious)
+            if (changes.finding.state != CHECK_STATE::SUSPICIOUS)
             {
-                changes.finding = {CheckState::suspicious, "startup modules or system library paths", {}, "Unfamiliar module present after the initial inventory"};
+                changes.finding = {CHECK_STATE::SUSPICIOUS, "startup modules or system library paths", {}, "Unfamiliar module present after the initial inventory"};
             }
             if (!changes.finding.observed.empty())
             {
@@ -84,10 +84,10 @@ Finding checkHealth(const GameplayTelemetry& sample)
     if (sample.health < 0 || sample.health > sample.maxHealth ||
         sample.health > sample.expectedHealth)
     {
-        return {CheckState::suspicious, "0.." + std::to_string(sample.maxHealth) + ", ledger " + std::to_string(sample.expectedHealth),
+        return {CHECK_STATE::SUSPICIOUS, "0.." + std::to_string(sample.maxHealth) + ", ledger " + std::to_string(sample.expectedHealth),
                 std::to_string(sample.health), "Health outside bounds or restored without a game event"};
     }
-    return {CheckState::normal};
+    return {CHECK_STATE::NORMAL};
 }
 
 Finding checkAmmo(const GameplayTelemetry& sample)
@@ -96,22 +96,22 @@ Finding checkAmmo(const GameplayTelemetry& sample)
         sample.reserve < 0 || sample.reserve > sample.maxReserve ||
         sample.rounds > sample.expectedRounds || sample.reserve > sample.expectedReserve)
     {
-        return {CheckState::suspicious, "magazine 0.." + std::to_string(sample.maxRounds) + ", reserve 0.." + std::to_string(sample.maxReserve) + ", ledger " + std::to_string(sample.expectedRounds) + "/" + std::to_string(sample.expectedReserve),
+        return {CHECK_STATE::SUSPICIOUS, "magazine 0.." + std::to_string(sample.maxRounds) + ", reserve 0.." + std::to_string(sample.maxReserve) + ", ledger " + std::to_string(sample.expectedRounds) + "/" + std::to_string(sample.expectedReserve),
                 std::to_string(sample.rounds) + "/" + std::to_string(sample.reserve),
                 "Ammunition outside bounds or restored without a game event"};
     }
-    return {CheckState::normal};
+    return {CHECK_STATE::NORMAL};
 }
 
 Finding checkHeartbeat(const GameplayTelemetry& sample)
 {
     if (sample.heartbeatLosses)
     {
-        return {CheckState::suspicious, "fresh heartbeat or explicit stop",
+        return {CHECK_STATE::SUSPICIOUS, "fresh heartbeat or explicit stop",
                 std::to_string(sample.heartbeatLosses) + " loss transition(s)",
                 "ArenaLab observed an unexpected monitoring interruption"};
     }
-    return {sample.heartbeatSeen ? CheckState::normal : CheckState::unavailable};
+    return {sample.heartbeatSeen ? CHECK_STATE::NORMAL : CHECK_STATE::UNAVAILABLE};
 }
 
-} // namespace arena
+} // namespace Arena

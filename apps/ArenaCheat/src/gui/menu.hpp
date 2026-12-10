@@ -2,13 +2,13 @@
 
 #include <raylib.h>
 
-namespace arena
+namespace Arena
 {
-enum class MemoryReadStatus;
-enum class ObservationFreshness;
+enum class MEMORY_READ_STATUS;
+enum class OBSERVATION_FRESHNESS;
 }
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 class Game;
 class FeatureManager;
@@ -18,22 +18,32 @@ struct TargetProcess;
 class Menu
 {
 public:
-    Menu(Font font, const arena::cheat::Game& game, arena::cheat::FeatureManager& features);
+    // Use the supplied font, game state, and feature settings for the menu.
+    Menu(Font font, const Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features);
+    // Handle feature-toggle clicks when writes are available.
     void update(bool canWrite);
-    void draw(const arena::cheat::TargetProcess& process, arena::MemoryReadStatus readStatus,
-              arena::ObservationFreshness freshness, bool canWrite) const;
+    // Render the menu for the current process and observation state.
+    void draw(const Arena::Cheat::TargetProcess& process, Arena::MEMORY_READ_STATUS readStatus,
+              Arena::OBSERVATION_FRESHNESS freshness, bool canWrite) const;
 
 private:
-    void drawHeader(const arena::cheat::TargetProcess& process, arena::MemoryReadStatus readStatus,
-                    arena::ObservationFreshness freshness, bool canWrite) const;
+    // Show process detection, memory access, and snapshot freshness.
+    void drawHeader(const Arena::Cheat::TargetProcess& process, Arena::MEMORY_READ_STATUS readStatus,
+                    Arena::OBSERVATION_FRESHNESS freshness, bool canWrite) const;
+    // Show player health and its feature toggle.
     void drawHealth(bool detected, bool live, bool canWrite) const;
+    // Show magazine and reserve ammunition and the ammo toggle.
     void drawAmmunition(bool detected, bool live, bool canWrite) const;
+    // Show the aimbot status and toggle.
     void drawAimbot(bool detected, bool live, bool canWrite) const;
+    // Show position, view angles, and bot counts from a valid snapshot.
     void drawSnapshot() const;
+    // Draw a reusable information panel at the given vertical position.
     void drawCard(float y, const char* title, const char* value) const;
+    // Draw a feature toggle with its current state and availability.
     void drawToggle(Rectangle bounds, bool on, bool canWrite) const;
 
     Font font_;
-    const arena::cheat::Game& game_;
-    arena::cheat::FeatureManager& features_;
+    const Arena::Cheat::Game& game_;
+    Arena::Cheat::FeatureManager& features_;
 };

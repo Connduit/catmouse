@@ -10,11 +10,11 @@
 namespace
 {
 
-using arena::MemoryReadStatus;
-using arena::ObservationFreshness;
-using arena::cheat::FeatureId;
-using arena::cheat::TargetProcess;
-using arena::cheat::TargetStatus;
+using Arena::MEMORY_READ_STATUS;
+using Arena::OBSERVATION_FRESHNESS;
+using Arena::Cheat::FEATURE_ID;
+using Arena::Cheat::TargetProcess;
+using Arena::Cheat::TARGET_STATUS;
 
 constexpr Color background{17, 23, 32, 255};
 constexpr Color panel{29, 38, 51, 255};
@@ -29,11 +29,13 @@ constexpr Rectangle aimbotButton{350, 331, 88, 38};
 
 constexpr float radToDeg = 180.0f / 3.14159265f;
 
+// Draw text at the given position with the menu spacing.
 void label(Font font, const char* value, float x, float y, float size, Color color = text)
 {
     DrawTextEx(font, value, {x, y}, size, 0.5f, color);
 }
 
+// Draw a rounded button with centered text and hover feedback.
 void button(Font font, Rectangle bounds, const char* value, bool enabled, bool highlighted)
 {
     const bool hovered = enabled && CheckCollisionPointRec(GetMousePosition(), bounds);
@@ -46,19 +48,20 @@ void button(Font font, Rectangle bounds, const char* value, bool enabled, bool h
                                                  : muted);
 }
 
-const char* describe(arena::MemoryReadStatus status)
+// Translate an acquisition status into text for the menu.
+const char* describe(Arena::MEMORY_READ_STATUS status)
 {
     switch (status)
     {
-    case arena::MemoryReadStatus::ok:
+    case Arena::MEMORY_READ_STATUS::OK:
         return "Reading live memory";
-    case arena::MemoryReadStatus::notAttached:
+    case Arena::MEMORY_READ_STATUS::NOT_ATTACHED:
         return "Memory attach unavailable";
-    case arena::MemoryReadStatus::anchorMissing:
+    case Arena::MEMORY_READ_STATUS::ANCHOR_MISSING:
         return "Live anchor not found";
-    case arena::MemoryReadStatus::simulationUnbound:
+    case Arena::MEMORY_READ_STATUS::SIMULATION_UNBOUND:
         return "Simulation not yet published";
-    case arena::MemoryReadStatus::readFailed:
+    case Arena::MEMORY_READ_STATUS::READ_FAILED:
         return "Memory read failed";
     }
     return "Memory status unknown";
@@ -66,11 +69,13 @@ const char* describe(arena::MemoryReadStatus status)
 
 } // namespace
 
-Menu::Menu(Font font, const arena::cheat::Game& game, arena::cheat::FeatureManager& features)
+// Store the font and borrow the game and feature manager from the application.
+Menu::Menu(Font font, const Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features)
     : font_(font), game_(game), features_(features)
 {
 }
 
+// Map a left click inside a toggle button to the corresponding feature.
 void Menu::update(bool canWrite)
 {
     if (!canWrite || !IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
@@ -80,24 +85,25 @@ void Menu::update(bool canWrite)
     const Vector2 mouse = GetMousePosition();
     if (CheckCollisionPointRec(mouse, healthButton))
     {
-        features_.toggle(FeatureId::infiniteHealth);
+        features_.toggle(FEATURE_ID::INFINITE_HEALTH);
     }
     if (CheckCollisionPointRec(mouse, ammoButton))
     {
-        features_.toggle(FeatureId::infiniteAmmo);
+        features_.toggle(FEATURE_ID::INFINITE_AMMO);
     }
     if (CheckCollisionPointRec(mouse, aimbotButton))
     {
-        features_.toggle(FeatureId::aimbot);
+        features_.toggle(FEATURE_ID::AIMBOT);
     }
 }
 
-void Menu::draw(const TargetProcess& process, MemoryReadStatus readStatus,
-                ObservationFreshness freshness, bool canWrite) const
+// Draw the status and feature cards, and show snapshot details when fresh.
+void Menu::draw(const TargetProcess& process, MEMORY_READ_STATUS readStatus,
+                OBSERVATION_FRESHNESS freshness, bool canWrite) const
 {
     ClearBackground(background);
-    const bool detected = process.status == TargetStatus::detected;
-    const bool live = freshness == ObservationFreshness::valid;
+    const bool detected = process.status == TARGET_STATUS::DETECTED;
+    const bool live = freshness == OBSERVATION_FRESHNESS::VALID;
     drawHeader(process, readStatus, freshness, canWrite);
     drawHealth(detected, live, canWrite);
     drawAmmunition(detected, live, canWrite);
@@ -108,13 +114,14 @@ void Menu::draw(const TargetProcess& process, MemoryReadStatus readStatus,
     }
 }
 
-void Menu::drawHeader(const TargetProcess& process, MemoryReadStatus readStatus,
-                      ObservationFreshness freshness, bool canWrite) const
+// Choose status messages for the detected process and latest acquisition.
+void Menu::drawHeader(const TargetProcess& process, MEMORY_READ_STATUS readStatus,
+                      OBSERVATION_FRESHNESS freshness, bool canWrite) const
 {
-    const bool detected = process.status == TargetStatus::detected;
-    const bool live = freshness == ObservationFreshness::valid;
+    const bool detected = process.status == TARGET_STATUS::DETECTED;
+    const bool live = freshness == OBSERVATION_FRESHNESS::VALID;
     const char* status = "ArenaLab not detected";
-    if (process.status == arena::cheat::TargetStatus::scanUnavailable)
+    if (process.status == Arena::Cheat::TARGET_STATUS::SCAN_UNAVAILABLE)
     {
         status = "ArenaLab detection unavailable";
     }
@@ -128,7 +135,7 @@ void Menu::drawHeader(const TargetProcess& process, MemoryReadStatus readStatus,
     {
         memoryStatus = canWrite ? "Reading live memory" : "Live memory (read-only)";
     }
-    else if (freshness == arena::ObservationFreshness::stale)
+    else if (freshness == Arena::OBSERVATION_FRESHNESS::STALE)
     {
         memoryStatus = "Live snapshot is stale";
     }
@@ -144,18 +151,20 @@ void Menu::drawHeader(const TargetProcess& process, MemoryReadStatus readStatus,
     DrawLine(25, 151, 453, 151, outline);
 }
 
+// Show current and maximum health when the snapshot is valid.
 void Menu::drawHealth(bool detected, bool live, bool canWrite) const
 {
     const char* value = detected ? "HP live read pending" : "HP unavailable";
     if (live)
     {
         value = TextFormat("HP %d / %d", game_.snapshot()->player.health,
-                           arena::Vitality{}.health);
+                           Arena::Vitality{}.health);
     }
     drawCard(162, "Player health", value);
-    drawToggle(healthButton, features_.enabled(FeatureId::infiniteHealth), canWrite);
+    drawToggle(healthButton, features_.enabled(FEATURE_ID::INFINITE_HEALTH), canWrite);
 }
 
+// Show magazine rounds, capacity, and reserve rounds from a valid snapshot.
 void Menu::drawAmmunition(bool detected, bool live, bool canWrite) const
 {
     const char* value = detected ? "Ammo live read pending" : "Ammo unavailable";
@@ -163,23 +172,25 @@ void Menu::drawAmmunition(bool detected, bool live, bool canWrite) const
     {
         const auto& weapon = game_.snapshot()->weapon;
         value = TextFormat("Ammo %d / %d  +  %d reserve", weapon.rounds,
-                           arena::Weapon::capacity, weapon.reserve);
+                           Arena::Weapon::capacity, weapon.reserve);
     }
     drawCard(240, "Player ammunition", value);
-    drawToggle(ammoButton, features_.enabled(FeatureId::infiniteAmmo), canWrite);
+    drawToggle(ammoButton, features_.enabled(FEATURE_ID::INFINITE_AMMO), canWrite);
 }
 
+// Show the configured aimbot state when live data is available.
 void Menu::drawAimbot(bool detected, bool live, bool canWrite) const
 {
     const char* value = detected ? "Aimbot disabled" : "Aimbot unavailable";
-    if (live && features_.enabled(FeatureId::aimbot))
+    if (live && features_.enabled(FEATURE_ID::AIMBOT))
     {
         value = "Aimbot enabled";
     }
     drawCard(318, "Aimbot", value);
-    drawToggle(aimbotButton, features_.enabled(FeatureId::aimbot), canWrite);
+    drawToggle(aimbotButton, features_.enabled(FEATURE_ID::AIMBOT), canWrite);
 }
 
+// Display position and convert view angles to degrees alongside the bot counts.
 void Menu::drawSnapshot() const
 {
     const auto& snapshot = *game_.snapshot();
@@ -191,6 +202,7 @@ void Menu::drawSnapshot() const
           25, 422, 16, muted);
 }
 
+// Lay out the title and value inside a rounded panel.
 void Menu::drawCard(float y, const char* title, const char* value) const
 {
     DrawRectangleRounded({25, y, 428, 70}, 0.14f, 8, panel);
@@ -198,6 +210,7 @@ void Menu::drawCard(float y, const char* title, const char* value) const
     label(font_, value, 40, y + 37, 17, muted);
 }
 
+// Use N/A when writes are unavailable and On or Off when writable.
 void Menu::drawToggle(Rectangle bounds, bool on, bool canWrite) const
 {
     button(font_, bounds, canWrite ? (on ? "On" : "Off") : "N/A", canWrite, on);

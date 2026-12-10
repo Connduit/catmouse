@@ -7,7 +7,7 @@
 #include <optional>
 #include <tuple>
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
 class SessionLog
@@ -15,14 +15,14 @@ class SessionLog
 public:
     explicit SessionLog(const std::filesystem::path& directory);
 
-    void observe(TargetStatus status, std::uint32_t pid, MemoryReadStatus memory);
+    void observe(TARGET_STATUS status, std::uint32_t pid, MEMORY_READ_STATUS memory);
     void featureChanged(const char* feature, bool enabled);
 
 private:
     std::ostream& output();
 
     std::ofstream file_;
-    std::optional<std::tuple<TargetStatus, std::uint32_t, MemoryReadStatus>> previous_;
+    std::optional<std::tuple<TARGET_STATUS, std::uint32_t, MEMORY_READ_STATUS>> previous_;
 };
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

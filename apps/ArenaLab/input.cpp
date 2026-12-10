@@ -2,7 +2,7 @@
 
 #include <raylib.h>
 
-namespace arena
+namespace Arena
 {
 
 Vec3 InputBuffer::sample()
@@ -33,4 +33,4 @@ Command InputBuffer::consume()
     return command;
 }
 
-} // namespace arena
+} // namespace Arena

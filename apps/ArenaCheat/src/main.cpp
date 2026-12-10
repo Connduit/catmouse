@@ -2,5 +2,5 @@
 
 int main()
 {
-    return arena::cheat::runApplication();
+    return Arena::Cheat::runApplication();
 }

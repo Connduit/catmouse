@@ -4,19 +4,19 @@
 #include <optional>
 #include <string>
 
-namespace arena
+namespace Arena
 {
 
-enum class Integrity
+enum class INTEGRITY
 {
-    unchecked,
-    verified,
-    mismatch,
-    manifestUnavailable,
-    executableUnavailable
+    UNCHECKED,
+    VERIFIED,
+    MISMATCH,
+    MANIFEST_UNAVAILABLE,
+    EXECUTABLE_UNAVAILABLE
 };
 
 std::optional<std::string> sha256File(const std::filesystem::path& file);
-Integrity verifyExecutable(const std::filesystem::path& executable);
+INTEGRITY verifyExecutable(const std::filesystem::path& executable);
 
-} // namespace arena
+} // namespace Arena

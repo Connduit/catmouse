@@ -2,7 +2,7 @@
 
 #include "math.hpp"
 
-namespace arena
+namespace Arena
 {
 
 struct Vitality
@@ -34,4 +34,4 @@ struct Bot
     void update(float dt);
 };
 
-} // namespace arena
+} // namespace Arena

@@ -5,7 +5,7 @@
 namespace
 {
 
-using namespace arena::anticheat;
+using namespace Arena::anticheat;
 
 constexpr Color background{17, 23, 32, 255};
 constexpr Color panel{29, 38, 51, 255};
@@ -73,12 +73,12 @@ int main()
         }
         else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
-            for (int i = 0; i < categoryCount; ++i)
+            for (int i = 0; i < CATEGORY_COUNT; ++i)
             {
                 const Rectangle button{589, rowStart + i * rowHeight, 66, 29};
                 if (CheckCollisionPointRec(GetMousePosition(), button))
                 {
-                    watch.toggle(static_cast<Category>(i));
+                    watch.toggle(static_cast<CATEGORY>(i));
                 }
             }
         }
@@ -98,11 +98,11 @@ int main()
         {
             targetStatus = "ArenaLab monitoring paused";
         }
-        else if (watch.target.status == arena::TargetStatus::detected)
+        else if (watch.target.status == Arena::TARGET_STATUS::DETECTED)
         {
             targetStatus = TextFormat("ArenaLab running  |  PID %u", watch.target.pid);
         }
-        else if (watch.target.status == arena::TargetStatus::scanUnavailable)
+        else if (watch.target.status == Arena::TARGET_STATUS::SCAN_UNAVAILABLE)
         {
             targetStatus = "ArenaLab process query unavailable";
         }
@@ -121,11 +121,11 @@ int main()
             const auto& report = watch.behaviorSummary;
             const auto& stats = report.stats;
             const bool hasScore = watch.active && watch.behaviorEnabled && watch.behaviorAvailable &&
-                                  report.status != arena::BehaviorStatus::insufficient;
+                                  report.status != Arena::BEHAVIOR_STATUS::INSUFFICIENT;
             DrawRectangleRounded({24, 209, 642, 216}, 0.12f, 8, panel);
             label(font, "Behavioral analysis", 39, 218, 21);
             label(font, watch.behaviorStatus(), 285, 220, 17,
-                  hasScore && report.status == arena::BehaviorStatus::suspicious ? ORANGE : muted);
+                  hasScore && report.status == Arena::BEHAVIOR_STATUS::SUSPICIOUS ? ORANGE : muted);
             DrawRectangleRounded(behaviorToggle, 0.22f, 8, watch.behaviorEnabled ? accent : muted);
             label(font, watch.behaviorEnabled ? "On" : "Off", 612, 220, 17, background);
             label(font, TextFormat("Samples %llu  |  Suspicious windows %u", static_cast<unsigned long long>(watch.behaviorSamples()), watch.behavioralEvents), 39, 254, 17);
@@ -165,17 +165,17 @@ int main()
         }
         else
         {
-            for (int i = 0; i < categoryCount; ++i)
+            for (int i = 0; i < CATEGORY_COUNT; ++i)
             {
                 const float y = rowStart + i * rowHeight;
                 const auto& check = watch.checks[i];
                 DrawRectangleRounded({24, y, 642, 29}, 0.22f, 8, panel);
                 label(font, names[i], 39, y + 5, 17);
                 const char* status = !check.enabled ? "Disabled" : !watch.active                                                         ? "Paused"
-                                                               : i == executable && watch.target.status == arena::TargetStatus::detected ? describe(watch.integrity)
+                                                               : i == EXECUTABLE && watch.target.status == Arena::TARGET_STATUS::DETECTED ? describe(watch.integrity)
                                                                                                                                          : describe(check.state);
                 label(font, status, 242, y + 6, 16,
-                      check.enabled && watch.active && check.state == arena::CheckState::suspicious
+                      check.enabled && watch.active && check.state == Arena::CHECK_STATE::SUSPICIOUS
                           ? ORANGE
                           : muted);
                 label(font, TextFormat("%u", check.count), 552, y + 5, 17);

@@ -3,7 +3,7 @@
 #include "memory/memory.hpp"
 #include <Windows.h>
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
 void applyAimbot(Memory& reader)
@@ -17,4 +17,4 @@ void applyAimbot(Memory& reader)
     reader.writeYawPitchRoll(0.0f, 0.0f, 0.0f);
 }
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

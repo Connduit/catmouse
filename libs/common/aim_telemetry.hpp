@@ -11,7 +11,7 @@
 #include <locale>
 #include <vector>
 
-namespace arena
+namespace Arena
 {
 
 struct AimTarget
@@ -128,4 +128,4 @@ inline std::optional<std::vector<AimFrame>> readAimFrames(const std::filesystem:
     return frames;
 }
 
-} // namespace arena
+} // namespace Arena

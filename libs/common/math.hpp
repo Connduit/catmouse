@@ -4,7 +4,7 @@
 #include <cmath>
 #include <optional>
 
-namespace arena
+namespace Arena
 {
 
 struct Vec3
@@ -64,4 +64,4 @@ inline std::optional<float> rayDistance(Vec3 origin, Vec3 direction, Box box, fl
     return std::nullopt;
 }
 
-} // namespace arena
+} // namespace Arena

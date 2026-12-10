@@ -2,14 +2,14 @@
 
 #include "aim_telemetry.hpp"
 
-namespace arena
+namespace Arena
 {
 
-enum class BehaviorStatus
+enum class BEHAVIOR_STATUS
 {
-    insufficient,
-    normal,
-    suspicious
+    INSUFFICIENT,
+    NORMAL,
+    SUSPICIOUS
 };
 
 struct BehaviorConfig
@@ -45,7 +45,7 @@ struct AimStatistics
 
 struct BehaviorSummary
 {
-    BehaviorStatus status{BehaviorStatus::insufficient};
+    BEHAVIOR_STATUS status{BEHAVIOR_STATUS::INSUFFICIENT};
     AimStatistics stats;
     unsigned score{};
     std::vector<std::string> observations;
@@ -99,4 +99,4 @@ private:
     double lastTimestamp_{-1};
 };
 
-} // namespace arena
+} // namespace Arena

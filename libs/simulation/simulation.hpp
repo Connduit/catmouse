@@ -5,7 +5,7 @@
 
 #include <array>
 
-namespace arena
+namespace Arena
 {
 
 struct GameplayLedger
@@ -80,4 +80,4 @@ private:
     GameplayLedger gameplayLedger_;
 };
 
-} // namespace arena
+} // namespace Arena

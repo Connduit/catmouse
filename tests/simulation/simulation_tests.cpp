@@ -4,7 +4,7 @@
 #include <iostream>
 #include <string_view>
 
-using namespace arena;
+using namespace Arena;
 
 void check(bool condition, std::string_view message)
 {

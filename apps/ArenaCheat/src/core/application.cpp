@@ -15,7 +15,7 @@
 #include <string>
 #include <utility>
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
 ApplicationWindow::ApplicationWindow()
@@ -76,7 +76,7 @@ int runApplication()
     Menu menu(window.font(), game, features);
 
     TargetProcess process;
-    auto readStatus = MemoryReadStatus::notAttached;
+    auto readStatus = MEMORY_READ_STATUS::NOT_ATTACHED;
     double nextScan = 0.0;
     while (!WindowShouldClose())
     {
@@ -85,18 +85,18 @@ int runApplication()
         {
             process = processes.scan();
             MemoryReadResult result;
-            if (process.status == TargetStatus::detected && memory.connect(process.pid, process.executable))
+            if (process.status == TARGET_STATUS::DETECTED && memory.connect(process.pid, process.executable))
             {
                 result = memory.refresh();
             }
-            else if (process.status == TargetStatus::notRunning)
+            else if (process.status == TARGET_STATUS::NOT_RUNNING)
             {
                 memory.detach();
             }
 
             readStatus = result.status;
-            game.update(readStatus == MemoryReadStatus::ok ? std::move(result.snapshot) : std::nullopt);
-            if (memory.writable() && game.freshnessAt() == ObservationFreshness::valid)
+            game.update(readStatus == MEMORY_READ_STATUS::OK ? std::move(result.snapshot) : std::nullopt);
+            if (memory.writable() && game.freshnessAt() == OBSERVATION_FRESHNESS::VALID)
             {
                 features.update(memory);
             }
@@ -105,7 +105,7 @@ int runApplication()
         }
 
         const auto freshness = game.freshnessAt();
-        const bool canWrite = memory.writable() && freshness == ObservationFreshness::valid;
+        const bool canWrite = memory.writable() && freshness == OBSERVATION_FRESHNESS::VALID;
         menu.update(canWrite);
         BeginDrawing();
         menu.draw(process, readStatus, freshness, canWrite);
@@ -114,4 +114,4 @@ int runApplication()
     return 0;
 }
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

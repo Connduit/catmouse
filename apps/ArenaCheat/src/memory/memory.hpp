@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <memory>
 
-namespace arena
+namespace Arena
 {
 
 // Cross-process memory reader/writer for ArenaLab. Locates the
@@ -43,4 +43,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace arena
+} // namespace Arena

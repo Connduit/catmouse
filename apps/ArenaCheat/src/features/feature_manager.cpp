@@ -5,25 +5,25 @@
 #include "infinite_ammo.hpp"
 #include "infinite_health.hpp"
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
 FeatureManager::FeatureManager(SessionLog& log)
     : log_(log)
 {
-    features_[static_cast<std::size_t>(FeatureId::infiniteHealth)] =
+    features_[static_cast<std::size_t>(FEATURE_ID::INFINITE_HEALTH)] =
         {"infinite-health", applyInfiniteHealth};
-    features_[static_cast<std::size_t>(FeatureId::infiniteAmmo)] =
+    features_[static_cast<std::size_t>(FEATURE_ID::INFINITE_AMMO)] =
         {"infinite-ammo", applyInfiniteAmmo};
-    features_[static_cast<std::size_t>(FeatureId::aimbot)] = {"aimbot", applyAimbot};
+    features_[static_cast<std::size_t>(FEATURE_ID::AIMBOT)] = {"aimbot", applyAimbot};
 }
 
-bool FeatureManager::enabled(FeatureId id) const
+bool FeatureManager::enabled(FEATURE_ID id) const
 {
     return features_.at(static_cast<std::size_t>(id)).enabled;
 }
 
-void FeatureManager::toggle(FeatureId id)
+void FeatureManager::toggle(FEATURE_ID id)
 {
     auto& feature = features_.at(static_cast<std::size_t>(id));
     feature.enabled = !feature.enabled;
@@ -41,4 +41,4 @@ void FeatureManager::update(Memory& memory) const
     }
 }
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

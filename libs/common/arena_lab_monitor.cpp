@@ -10,7 +10,7 @@
 #include <chrono>
 #include <ostream>
 
-namespace arena
+namespace Arena
 {
 namespace
 {
@@ -19,15 +19,15 @@ namespace fs = std::filesystem;
 
 constexpr auto executable = L"ArenaLab.exe";
 
-const char* describe(TargetStatus status)
+const char* describe(TARGET_STATUS status)
 {
     switch (status)
     {
-    case TargetStatus::detected:
+    case TARGET_STATUS::DETECTED:
         return "detected";
-    case TargetStatus::notRunning:
+    case TARGET_STATUS::NOT_RUNNING:
         return "not-detected";
-    case TargetStatus::scanUnavailable:
+    case TARGET_STATUS::SCAN_UNAVAILABLE:
         return "scan-unavailable";
     }
     return "unknown";
@@ -85,7 +85,7 @@ TargetObservation ArenaLabMonitor::refresh()
         using namespace std::chrono;
         const auto timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
         log_ << "arena-target unix_ms=" << timestamp.count() << " status=" << describe(result.status);
-        if (result.status == TargetStatus::detected)
+        if (result.status == TARGET_STATUS::DETECTED)
         {
             log_ << " pid=" << result.pid;
         }
@@ -104,14 +104,14 @@ TargetObservation ArenaLabMonitor::observe() const
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot == INVALID_HANDLE_VALUE)
     {
-        return {TargetStatus::scanUnavailable};
+        return {TARGET_STATUS::SCAN_UNAVAILABLE};
     }
     const std::unique_ptr<void, decltype(&CloseHandle)> snapshotOwner(snapshot, CloseHandle);
     PROCESSENTRY32W entry{};
     entry.dwSize = sizeof(entry);
     if (!Process32FirstW(snapshot, &entry))
     {
-        return {TargetStatus::scanUnavailable};
+        return {TARGET_STATUS::SCAN_UNAVAILABLE};
     }
     do
     {
@@ -139,9 +139,9 @@ TargetObservation ArenaLabMonitor::observe() const
     } while (Process32NextW(snapshot, &entry));
     if (GetLastError() != ERROR_NO_MORE_FILES)
     {
-        return {TargetStatus::scanUnavailable};
+        return {TARGET_STATUS::SCAN_UNAVAILABLE};
     }
-    return found ? TargetObservation{TargetStatus::detected, found, executablePath} : TargetObservation{};
+    return found ? TargetObservation{TARGET_STATUS::DETECTED, found, executablePath} : TargetObservation{};
 }
 
-} // namespace arena
+} // namespace Arena

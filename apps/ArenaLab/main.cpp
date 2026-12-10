@@ -15,8 +15,8 @@ namespace
 // Live-state anchor published for external readers (ArenaCheat). The anchor is
 // a global so it lives in the ArenaLab image's data segment at a stable
 // address while the game runs.
-volatile arena::ArenaLabStateAnchor g_activeArenaLabState{
-    .versionField = arena::arenaLabStateVersion,
+volatile Arena::ArenaLabStateAnchor g_activeArenaLabState{
+    .versionField = Arena::arenaLabStateVersion,
 };
 } // namespace
 
@@ -40,29 +40,29 @@ int main()
         SetTextureFilter(hudFont.texture, TEXTURE_FILTER_BILINEAR);
     }
 
-    arena::InputBuffer input;
-    arena::Simulation simulation;
+    Arena::InputBuffer input;
+    Arena::Simulation simulation;
     const std::string directory = GetApplicationDirectory();
     const std::filesystem::path statusPath =
-        std::filesystem::path(std::u8string(directory.begin(), directory.end())) / arena::antiCheatStatusFile;
+        std::filesystem::path(std::u8string(directory.begin(), directory.end())) / Arena::antiCheatStatusFile;
     const auto pid = _getpid();
-    const auto telemetry = arena::telemetryPath(statusPath.parent_path(), pid);
-    const auto aimPath = arena::aimTelemetryPath(statusPath.parent_path(), pid);
-    std::deque<arena::AimFrame> aimFrames;
+    const auto telemetry = Arena::telemetryPath(statusPath.parent_path(), pid);
+    const auto aimPath = Arena::aimTelemetryPath(statusPath.parent_path(), pid);
+    std::deque<Arena::AimFrame> aimFrames;
     std::uint64_t frameSequence = 0;
     double nextAimPublication = 0;
     unsigned heartbeatLosses = 0;
     bool heartbeatSeen = false;
     double nextTelemetry = 0;
-    auto antiCheatStatus = arena::AntiCheatStatus::unavailable;
+    auto antiCheatStatus = Arena::ANTI_CHEAT_STATUS::UNAVAILABLE;
     double nextStatusCheck = 0;
 
     // Publish the anchor so external tools can locate the live Simulation by
     // scanning this process's image. Cleared on shutdown so readers can tell a
     // clean exit from a missing process apart.
-    for (std::size_t i = 0; i < sizeof(arena::arenaLabStateMagic); ++i)
+    for (std::size_t i = 0; i < sizeof(Arena::arenaLabStateMagic); ++i)
     {
-        g_activeArenaLabState.tag[i] = arena::arenaLabStateMagic[i];
+        g_activeArenaLabState.tag[i] = Arena::arenaLabStateMagic[i];
     }
     g_activeArenaLabState.simulationAddress =
         reinterpret_cast<std::uintptr_t>(&simulation);
@@ -74,17 +74,17 @@ int main()
         if (now >= nextStatusCheck)
         {
             nextStatusCheck = now + 1;
-            const auto status = arena::readAntiCheatStatus(statusPath);
+            const auto status = Arena::readAntiCheatStatus(statusPath);
             if (status != antiCheatStatus)
             {
-                if (status == arena::AntiCheatStatus::monitoring)
+                if (status == Arena::ANTI_CHEAT_STATUS::MONITORING)
                 {
                     heartbeatSeen = true;
                     TraceLog(LOG_INFO, "ANTICHEAT: Monitoring heartbeat detected");
                 }
-                else if (antiCheatStatus == arena::AntiCheatStatus::monitoring)
+                else if (antiCheatStatus == Arena::ANTI_CHEAT_STATUS::MONITORING)
                 {
-                    if (status == arena::AntiCheatStatus::stopped)
+                    if (status == Arena::ANTI_CHEAT_STATUS::STOPPED)
                     {
                         TraceLog(LOG_INFO, "ANTICHEAT: Monitoring stopped");
                     }
@@ -99,7 +99,7 @@ int main()
         }
         const auto mouse = input.sample();
         const float frameTime = GetFrameTime();
-        arena::AimFrame aim;
+        Arena::AimFrame aim;
         aim.sequence = ++frameSequence;
         aim.time = now;
         aim.frameTime = frameTime;
@@ -107,13 +107,13 @@ int main()
         aim.mouseY = mouse.y;
         aim.continuous = simulation.player().life.alive();
         accumulator += std::min(frameTime, 0.1f);
-        while (accumulator >= arena::Simulation::tickSeconds)
+        while (accumulator >= Arena::Simulation::tickSeconds)
         {
             const auto events = simulation.tick(input.consume());
             aim.shots += events.shot;
             aim.hits += events.hit;
             aim.continuous &= !events.respawned;
-            accumulator -= arena::Simulation::tickSeconds;
+            accumulator -= Arena::Simulation::tickSeconds;
         }
         aim.position = simulation.player().position;
         aim.eyeHeight = simulation.player().eye().y - aim.position.y;
@@ -127,9 +127,9 @@ int main()
             aim.enemies[i] = {(bot.bounds().min + bot.bounds().max) * 0.5f,
                               simulation.visibleFromPlayer(bot)};
         }
-        if (arena::validAimFrame(aim))
+        if (Arena::validAimFrame(aim))
         {
-            if (aimFrames.size() == arena::aimHistoryLimit)
+            if (aimFrames.size() == Arena::aimHistoryLimit)
             {
                 aimFrames.pop_front();
             }
@@ -138,29 +138,29 @@ int main()
         if (now >= nextAimPublication && !aimFrames.empty() && aimFrames.back().sequence == frameSequence)
         {
             nextAimPublication = now + 0.25;
-            arena::publishAimFrames(aimPath, aimFrames);
+            Arena::publishAimFrames(aimPath, aimFrames);
         }
         if (now >= nextTelemetry)
         {
             nextTelemetry = now + 0.25;
             const auto& ledger = simulation.gameplayLedger();
             const auto& weapon = simulation.weapon();
-            arena::publishTelemetry(telemetry, {
-                                                   arena::unixMilliseconds(),
+            Arena::publishTelemetry(telemetry, {
+                                                   Arena::unixMilliseconds(),
                                                    simulation.player().life.health,
                                                    weapon.rounds,
                                                    weapon.reserve,
                                                    ledger.health,
                                                    ledger.rounds,
                                                    ledger.reserve,
-                                                   arena::Vitality{}.health,
-                                                   arena::Weapon::capacity,
-                                                   arena::Weapon{}.reserve,
+                                                   Arena::Vitality{}.health,
+                                                   Arena::Weapon::capacity,
+                                                   Arena::Weapon{}.reserve,
                                                    heartbeatLosses,
                                                    heartbeatSeen,
                                                });
         }
-        arena::render(simulation, hudFont);
+        Arena::render(simulation, hudFont);
     }
 
     g_activeArenaLabState.simulationAddress = 0;

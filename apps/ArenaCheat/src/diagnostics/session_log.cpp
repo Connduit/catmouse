@@ -3,38 +3,38 @@
 #include <chrono>
 #include <iostream>
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 namespace
 {
 
-const char* describe(TargetStatus status)
+const char* describe(TARGET_STATUS status)
 {
     switch (status)
     {
-    case TargetStatus::detected:
+    case TARGET_STATUS::DETECTED:
         return "detected";
-    case TargetStatus::notRunning:
+    case TARGET_STATUS::NOT_RUNNING:
         return "not-detected";
-    case TargetStatus::scanUnavailable:
+    case TARGET_STATUS::SCAN_UNAVAILABLE:
         return "scan-unavailable";
     }
     return "unknown";
 }
 
-const char* describe(MemoryReadStatus status)
+const char* describe(MEMORY_READ_STATUS status)
 {
     switch (status)
     {
-    case MemoryReadStatus::ok:
+    case MEMORY_READ_STATUS::OK:
         return "ok";
-    case MemoryReadStatus::notAttached:
+    case MEMORY_READ_STATUS::NOT_ATTACHED:
         return "not-attached";
-    case MemoryReadStatus::anchorMissing:
+    case MEMORY_READ_STATUS::ANCHOR_MISSING:
         return "anchor-missing";
-    case MemoryReadStatus::simulationUnbound:
+    case MEMORY_READ_STATUS::SIMULATION_UNBOUND:
         return "simulation-unbound";
-    case MemoryReadStatus::readFailed:
+    case MEMORY_READ_STATUS::READ_FAILED:
         return "read-failed";
     }
     return "unknown";
@@ -52,7 +52,7 @@ std::ostream& SessionLog::output()
     return file_ ? static_cast<std::ostream&>(file_) : std::clog;
 }
 
-void SessionLog::observe(TargetStatus status, std::uint32_t pid, MemoryReadStatus memory)
+void SessionLog::observe(TARGET_STATUS status, std::uint32_t pid, MEMORY_READ_STATUS memory)
 {
     const auto current = std::tuple{status, pid, memory};
     if (previous_ == current)
@@ -64,7 +64,7 @@ void SessionLog::observe(TargetStatus status, std::uint32_t pid, MemoryReadStatu
     const auto timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
     auto& log = output();
     log << "arena-target unix_ms=" << timestamp.count() << " status=" << describe(status);
-    if (status == TargetStatus::detected)
+    if (status == TARGET_STATUS::DETECTED)
     {
         log << " pid=" << pid << " memory=" << describe(memory);
     }
@@ -76,4 +76,4 @@ void SessionLog::featureChanged(const char* feature, bool enabled)
     output() << "arena-write " << feature << '=' << (enabled ? "on" : "off") << std::endl;
 }
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

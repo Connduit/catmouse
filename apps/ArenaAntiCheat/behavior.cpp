@@ -2,7 +2,7 @@
 
 #include <numbers>
 
-namespace arena
+namespace Arena
 {
 namespace
 {
@@ -283,7 +283,7 @@ BehaviorSummary BehaviorAnalyzer::current() const
     {
         return summary;
     }
-    summary.status = BehaviorStatus::normal;
+    summary.status = BEHAVIOR_STATUS::NORMAL;
     const auto add = [&](bool contributes, unsigned weight, std::string description)
     {
         if (contributes)
@@ -303,9 +303,9 @@ BehaviorSummary BehaviorAnalyzer::current() const
         20, "High hit rate over enough shots");
     if (summary.score >= config_.suspiciousScore && summary.observations.size() >= 2)
     {
-        summary.status = BehaviorStatus::suspicious;
+        summary.status = BEHAVIOR_STATUS::SUSPICIOUS;
     }
     return summary;
 }
 
-} // namespace arena
+} // namespace Arena

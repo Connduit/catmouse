@@ -3,7 +3,7 @@
 #include "memory/memory.hpp"
 #include "weapon.hpp"
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
 void applyInfiniteAmmo(Memory& reader)
@@ -13,4 +13,4 @@ void applyInfiniteAmmo(Memory& reader)
     reader.writeWeaponReloadTime(0.0f);
 }
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

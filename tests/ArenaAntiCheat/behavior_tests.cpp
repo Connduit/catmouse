@@ -7,7 +7,7 @@
 namespace
 {
 
-using namespace arena;
+using namespace Arena;
 constexpr auto radians = std::numbers::pi / 180;
 
 void expect(bool condition, const char* message)
@@ -63,7 +63,7 @@ int main()
     wrapping.ingest(frame(9, 0.43, 0.35, 80));
     expect(wrapping.current().stats.peakSpeed == 0, "Long frame breaks motion");
     wrapping.disconnect();
-    expect(wrapping.current().status == BehaviorStatus::insufficient, "Telemetry loss clears the window");
+    expect(wrapping.current().status == BEHAVIOR_STATUS::INSUFFICIENT, "Telemetry loss clears the window");
 
     BehaviorAnalyzer ordinary(config);
     for (unsigned i = 1; i <= 500; ++i)
@@ -75,7 +75,7 @@ int main()
         sample.hits = i % 60 == 0;
         ordinary.ingest(sample);
     }
-    expect(ordinary.current().status == BehaviorStatus::normal &&
+    expect(ordinary.current().status == BEHAVIOR_STATUS::NORMAL &&
                ordinary.current().stats.shots == 25 && ordinary.current().stats.hits == 8 &&
                ordinary.current().stats.mousePixels > 0,
            "Noisy ordinary movement and moderate accuracy");
@@ -88,7 +88,7 @@ int main()
         sample.shots = sample.hits = i == 15;
         flick.ingest(sample);
     }
-    expect(flick.current().status == BehaviorStatus::insufficient &&
+    expect(flick.current().status == BEHAVIOR_STATUS::INSUFFICIENT &&
                flick.current().stats.acquisitions == 1 && flick.current().stats.peakSpeed > 2000 &&
                flick.current().stats.peakAcceleration > 10000,
            "A single abrupt flick is measured without flagging");
@@ -104,7 +104,7 @@ int main()
         sample.enemies[0] = target(i * 0.15);
         tracking.ingest(sample);
     }
-    expect(tracking.current().status == BehaviorStatus::normal &&
+    expect(tracking.current().status == BEHAVIOR_STATUS::NORMAL &&
                tracking.current().score == 30 && tracking.current().stats.trackingRatio > .99,
            "Smooth tracking is measured and insufficient by itself to flag");
 
@@ -119,7 +119,7 @@ int main()
         switches.ingest(sample);
     }
     const auto score = switches.current();
-    expect(score.status == BehaviorStatus::suspicious && score.score == 70 &&
+    expect(score.status == BEHAVIOR_STATUS::SUSPICIOUS && score.score == 70 &&
                score.stats.switches >= 3 && score.stats.meanDirectness > .99 &&
                score.observations.size() == 3,
            "Repeated fast switches and high accuracy aggregate");
@@ -130,7 +130,7 @@ int main()
     {
         if (const auto summary = timed.ingest(frame(i, i * 0.01, 0.01, i)))
         {
-            completed |= summary->status == BehaviorStatus::insufficient;
+            completed |= summary->status == BEHAVIOR_STATUS::INSUFFICIENT;
         }
     }
     expect(completed, "Timed window completes with insufficient evidence");

@@ -2,7 +2,7 @@
 
 #include <numbers>
 
-namespace arena
+namespace Arena
 {
 namespace
 {
@@ -116,4 +116,4 @@ void render(const Simulation& simulation, Font hudFont)
     EndDrawing();
 }
 
-} // namespace arena
+} // namespace Arena

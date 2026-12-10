@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <fstream>
 
-namespace arena
+namespace Arena
 {
 namespace
 {
@@ -117,7 +117,7 @@ std::optional<std::string> sha256File(const std::filesystem::path& file)
     return digest;
 }
 
-Integrity verifyExecutable(const std::filesystem::path& executable)
+INTEGRITY verifyExecutable(const std::filesystem::path& executable)
 {
     std::ifstream manifest(executable.parent_path() / "ArenaLab.sha256");
     std::string expected;
@@ -125,14 +125,14 @@ Integrity verifyExecutable(const std::filesystem::path& executable)
     if (!(manifest >> expected) || expected.size() != 64 ||
         expected.find_first_not_of("0123456789abcdef") != std::string::npos || manifest >> extra)
     {
-        return Integrity::manifestUnavailable;
+        return INTEGRITY::MANIFEST_UNAVAILABLE;
     }
     const auto actual = sha256File(executable);
     if (!actual)
     {
-        return Integrity::executableUnavailable;
+        return INTEGRITY::EXECUTABLE_UNAVAILABLE;
     }
-    return *actual == expected ? Integrity::verified : Integrity::mismatch;
+    return *actual == expected ? INTEGRITY::VERIFIED : INTEGRITY::MISMATCH;
 }
 
-} // namespace arena
+} // namespace Arena

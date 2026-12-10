@@ -2,7 +2,7 @@
 
 #include "behavior.hpp"
 
-namespace arena::behavior_detail
+namespace Arena::behavior_detail
 {
 
 struct TargetAngles
@@ -19,4 +19,4 @@ struct Setting
     double high;
 };
 
-} // namespace arena::behavior_detail
+} // namespace Arena::behavior_detail

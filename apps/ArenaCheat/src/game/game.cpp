@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
 void Game::update(std::optional<ArenaLabSnapshot> snapshot)
@@ -10,9 +10,9 @@ void Game::update(std::optional<ArenaLabSnapshot> snapshot)
     snapshot_ = std::move(snapshot);
 }
 
-ObservationFreshness Game::freshnessAt(SnapshotMetadata::Clock::time_point now) const
+OBSERVATION_FRESHNESS Game::freshnessAt(SnapshotMetadata::Clock::time_point now) const
 {
-    return snapshot_ ? snapshot_->metadata.freshnessAt(now) : ObservationFreshness::unavailable;
+    return snapshot_ ? snapshot_->metadata.freshnessAt(now) : OBSERVATION_FRESHNESS::UNAVAILABLE;
 }
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

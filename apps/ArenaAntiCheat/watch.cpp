@@ -6,40 +6,40 @@
 #include <iostream>
 #include <sstream>
 
-namespace arena::anticheat
+namespace Arena::anticheat
 {
 
-const char* describe(arena::Integrity integrity)
+const char* describe(Arena::INTEGRITY integrity)
 {
-    using enum arena::Integrity;
+    using enum Arena::INTEGRITY;
     switch (integrity)
     {
-    case unchecked:
+    case UNCHECKED:
         return "Awaiting ArenaLab";
-    case verified:
+    case VERIFIED:
         return "SHA-256 matches build manifest";
-    case mismatch:
+    case MISMATCH:
         return "Executable hash mismatch";
-    case manifestUnavailable:
+    case MANIFEST_UNAVAILABLE:
         return "Manifest missing or invalid";
-    case executableUnavailable:
+    case EXECUTABLE_UNAVAILABLE:
         return "Cannot read executable";
     }
     return "Unavailable";
 }
 
-const char* describe(arena::CheckState state)
+const char* describe(Arena::CHECK_STATE state)
 {
-    using enum arena::CheckState;
+    using enum Arena::CHECK_STATE;
     switch (state)
     {
-    case unavailable:
+    case UNAVAILABLE:
         return "Unavailable";
-    case baseline:
+    case BASELINE:
         return "Baseline captured";
-    case normal:
+    case NORMAL:
         return "Checks passed";
-    case suspicious:
+    case SUSPICIOUS:
         return "Suspicious";
     }
     return "Unavailable";
@@ -47,13 +47,13 @@ const char* describe(arena::CheckState state)
 
 Watch::Watch(const std::filesystem::path& directory)
     : log_(directory / "ArenaAntiCheat.log", std::ios::app),
-      monitor_(directory, std::clog), statusPath_(directory / arena::antiCheatStatusFile)
+      monitor_(directory, std::clog), statusPath_(directory / Arena::antiCheatStatusFile)
 {
     const auto configPath = directory / "ArenaAntiCheat.behavior.conf";
     std::error_code error;
     if (std::filesystem::exists(configPath, error))
     {
-        if (const auto config = arena::loadBehaviorConfig(configPath))
+        if (const auto config = Arena::loadBehaviorConfig(configPath))
         {
             behaviorConfig_ = *config;
         }
@@ -71,7 +71,7 @@ void Watch::start(double now)
     nextPoll_ = now;
     target = {};
     resetTarget();
-    integrity = arena::Integrity::unchecked;
+    integrity = Arena::INTEGRITY::UNCHECKED;
     record("lifecycle", "INFO", "Monitoring started");
 }
 
@@ -92,58 +92,58 @@ void Watch::update(double now)
         return;
     }
     nextPoll_ = now + 1;
-    publish(checks[lifecycle].enabled ? "monitoring" : "stopped");
+    publish(checks[LIFECYCLE].enabled ? "monitoring" : "stopped");
 
     const auto current = monitor_.observe();
     const bool changed = target != current;
     if (changed)
     {
         resetTarget();
-        if (target.status == arena::TargetStatus::detected)
+        if (target.status == Arena::TARGET_STATUS::DETECTED)
         {
             record("process", "INFO", "ArenaLab no longer observed (PID " + std::to_string(target.pid) + ")");
         }
-        if (current.status == arena::TargetStatus::detected)
+        if (current.status == Arena::TARGET_STATUS::DETECTED)
         {
             record("process", "INFO", "ArenaLab detected (PID " + std::to_string(current.pid) + ")", current.executable);
         }
-        else if (current.status == arena::TargetStatus::scanUnavailable)
+        else if (current.status == Arena::TARGET_STATUS::SCAN_UNAVAILABLE)
         {
             record("process", "WARN", "Process query unavailable");
         }
     }
     target = current;
-    if (target.status != arena::TargetStatus::detected)
+    if (target.status != Arena::TARGET_STATUS::DETECTED)
     {
         return;
     }
-    if (checks[executable].enabled)
+    if (checks[EXECUTABLE].enabled)
     {
-        const auto result = arena::verifyExecutable(target.executable);
-        using enum arena::Integrity;
-        if (result != integrity && result != mismatch)
+        const auto result = Arena::verifyExecutable(target.executable);
+        using enum Arena::INTEGRITY;
+        if (result != integrity && result != MISMATCH)
         {
-            record("executable", result == verified ? "INFO" : "WARN", describe(result));
+            record("executable", result == VERIFIED ? "INFO" : "WARN", describe(result));
         }
         integrity = result;
-        if (result == mismatch)
+        if (result == MISMATCH)
         {
-            report(executable, {arena::CheckState::suspicious, "SHA-256 from build manifest",
+            report(EXECUTABLE, {Arena::CHECK_STATE::SUSPICIOUS, "SHA-256 from build manifest",
                                 "Executable hash mismatch", "On-disk digest differs"});
         }
         else
         {
-            report(executable, {result == verified ? arena::CheckState::normal
-                                                   : arena::CheckState::unavailable});
+            report(EXECUTABLE, {result == VERIFIED ? Arena::CHECK_STATE::NORMAL
+                                                   : Arena::CHECK_STATE::UNAVAILABLE});
         }
     }
-    auto snapshot = arena::sampleProcess(target.pid, target.executable,
-                                         checks[modules].enabled, checks[runtime].enabled);
-    if (checks[runtime].enabled)
+    auto snapshot = Arena::sampleProcess(target.pid, target.executable,
+                                         checks[MODULES].enabled, checks[RUNTIME].enabled);
+    if (checks[RUNTIME].enabled)
     {
-        report(runtime, runtime_.inspect(std::move(snapshot.code)));
+        report(RUNTIME, runtime_.inspect(std::move(snapshot.code)));
     }
-    if (checks[modules].enabled)
+    if (checks[MODULES].enabled)
     {
         const auto changes = modules_.inspect(std::move(snapshot.modules), trustedRoots_);
         for (const auto& module : changes.loaded)
@@ -154,36 +154,36 @@ void Watch::update(double now)
         {
             record("modules", "INFO", "Module unloaded", module);
         }
-        report(modules, changes.finding);
+        report(MODULES, changes.finding);
     }
     if (behaviorEnabled)
     {
         updateBehavior();
     }
-    if (checks[health].enabled || checks[ammunition].enabled || checks[lifecycle].enabled)
+    if (checks[HEALTH].enabled || checks[AMMUNITION].enabled || checks[LIFECYCLE].enabled)
     {
-        const auto sample = arena::readTelemetry(
-            arena::telemetryPath(target.executable.parent_path(), target.pid));
-        report(health, sample ? arena::checkHealth(*sample) : arena::Finding{});
-        report(ammunition, sample ? arena::checkAmmo(*sample) : arena::Finding{});
-        report(lifecycle, sample && !heartbeatFailed_ && statusPath_.parent_path() == target.executable.parent_path()
-                              ? arena::checkHeartbeat(*sample)
-                              : arena::Finding{});
+        const auto sample = Arena::readTelemetry(
+            Arena::telemetryPath(target.executable.parent_path(), target.pid));
+        report(HEALTH, sample ? Arena::checkHealth(*sample) : Arena::Finding{});
+        report(AMMUNITION, sample ? Arena::checkAmmo(*sample) : Arena::Finding{});
+        report(LIFECYCLE, sample && !heartbeatFailed_ && statusPath_.parent_path() == target.executable.parent_path()
+                              ? Arena::checkHeartbeat(*sample)
+                              : Arena::Finding{});
     }
 }
 
-void Watch::toggle(Category category)
+void Watch::toggle(CATEGORY category)
 {
     auto& check = checks[category];
     check.enabled = !check.enabled;
-    check.state = arena::CheckState::unavailable;
+    check.state = Arena::CHECK_STATE::UNAVAILABLE;
     check.lastFinding.clear();
     check.sampled = false;
-    if (category == executable)
+    if (category == EXECUTABLE)
     {
-        integrity = arena::Integrity::unchecked;
+        integrity = Arena::INTEGRITY::UNCHECKED;
     }
-    if (category == lifecycle && !check.enabled && active)
+    if (category == LIFECYCLE && !check.enabled && active)
     {
         publish("stopped");
     }
@@ -206,11 +206,11 @@ const char* Watch::behaviorStatus() const
         return "Telemetry unavailable";
     switch (behaviorSummary.status)
     {
-    case arena::BehaviorStatus::insufficient:
+    case Arena::BEHAVIOR_STATUS::INSUFFICIENT:
         return "Insufficient data";
-    case arena::BehaviorStatus::normal:
+    case Arena::BEHAVIOR_STATUS::NORMAL:
         return "Below suspicion threshold";
-    case arena::BehaviorStatus::suspicious:
+    case Arena::BEHAVIOR_STATUS::SUSPICIOUS:
         return "Suspicious window";
     }
     return "Telemetry unavailable";
@@ -218,7 +218,7 @@ const char* Watch::behaviorStatus() const
 
 void Watch::resetBehavior()
 {
-    behavior_ = arena::BehaviorAnalyzer(behaviorConfig_);
+    behavior_ = Arena::BehaviorAnalyzer(behaviorConfig_);
     behaviorAvailable = false;
     behaviorSummary = {};
     completedBehaviorWindow_ = false;
@@ -226,8 +226,8 @@ void Watch::resetBehavior()
 
 void Watch::updateBehavior()
 {
-    const auto frames = arena::readAimFrames(
-        arena::aimTelemetryPath(target.executable.parent_path(), target.pid));
+    const auto frames = Arena::readAimFrames(
+        Arena::aimTelemetryPath(target.executable.parent_path(), target.pid));
     if (!frames)
     {
         if (behaviorAvailable)
@@ -261,7 +261,7 @@ void Watch::updateBehavior()
         }
         completedBehaviorWindow_ = true;
         behaviorSummary = *result;
-        const bool suspicious = result->status == arena::BehaviorStatus::suspicious;
+        const bool suspicious = result->status == Arena::BEHAVIOR_STATUS::SUSPICIOUS;
         if (suspicious)
         {
             ++behavioralEvents;
@@ -277,7 +277,7 @@ void Watch::updateBehavior()
         {
             details << "; " << observation;
         }
-        const std::string title = suspicious ? "Suspicious aim window" : result->status == arena::BehaviorStatus::normal ? "Aim window below threshold"
+        const std::string title = suspicious ? "Suspicious aim window" : result->status == Arena::BEHAVIOR_STATUS::NORMAL ? "Aim window below threshold"
                                                                                                                          : "Aim window had insufficient data";
         recentBehavior.push_front({title + " | " + std::to_string(result->score) +
                                        " points, " + std::to_string(stats.hits) + "/" +
@@ -300,40 +300,40 @@ void Watch::updateBehavior()
 void Watch::resetTarget()
 {
     resetBehavior();
-    integrity = arena::Integrity::unchecked;
+    integrity = Arena::INTEGRITY::UNCHECKED;
     runtime_ = {};
     modules_ = {};
     for (auto& check : checks)
     {
-        check.state = arena::CheckState::unavailable;
+        check.state = Arena::CHECK_STATE::UNAVAILABLE;
         check.lastFinding.clear();
         check.sampled = false;
     }
 }
 
-void Watch::report(Category category, const arena::Finding& finding)
+void Watch::report(CATEGORY category, const Arena::Finding& finding)
 {
     auto& check = checks[category];
     if (!check.enabled)
     {
         return;
     }
-    if (category != executable && finding.state != arena::CheckState::suspicious &&
+    if (category != EXECUTABLE && finding.state != Arena::CHECK_STATE::SUSPICIOUS &&
         (!check.sampled || check.state != finding.state))
     {
         record(names[category], "INFO", describe(finding.state));
     }
     check.sampled = true;
     check.state = finding.state;
-    if (finding.state == arena::CheckState::normal)
+    if (finding.state == Arena::CHECK_STATE::NORMAL)
     {
         check.lastFinding.clear();
     }
-    if (finding.state != arena::CheckState::suspicious)
+    if (finding.state != Arena::CHECK_STATE::SUSPICIOUS)
     {
         return;
     }
-    const auto key = category == lifecycle || category == modules ? finding.observed : finding.reason;
+    const auto key = category == LIFECYCLE || category == MODULES ? finding.observed : finding.reason;
     if (key == check.lastFinding)
     {
         return;
@@ -349,7 +349,7 @@ void Watch::record(const char* category, const char* severity, std::string messa
                    const std::filesystem::path& executable,
                    const std::string& expected, const std::string& observed)
 {
-    const auto timestamp = arena::unixMilliseconds();
+    const auto timestamp = Arena::unixMilliseconds();
     log_ << "unix_ms=" << timestamp << " category=" << std::quoted(category) << " severity=" << severity
          << " reason=" << std::quoted(message);
     if (!expected.empty() || !observed.empty())
@@ -374,7 +374,7 @@ void Watch::publish(const char* state)
     temporary += ".tmp";
     std::error_code error;
     std::ofstream output(temporary, std::ios::trunc);
-    output << "arena-status-v1 " << state << ' ' << arena::unixMilliseconds() << '\n';
+    output << "arena-status-v1 " << state << ' ' << Arena::unixMilliseconds() << '\n';
     output.close();
     if (output)
     {
@@ -389,4 +389,4 @@ void Watch::publish(const char* state)
     }
 }
 
-} // namespace arena::anticheat
+} // namespace Arena::anticheat

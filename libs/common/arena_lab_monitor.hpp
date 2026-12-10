@@ -5,19 +5,19 @@
 #include <iosfwd>
 #include <vector>
 
-namespace arena
+namespace Arena
 {
 
-enum class TargetStatus
+enum class TARGET_STATUS
 {
-    notRunning,
-    detected,
-    scanUnavailable
+    NOT_RUNNING,
+    DETECTED,
+    SCAN_UNAVAILABLE
 };
 
 struct TargetObservation
 {
-    TargetStatus status{TargetStatus::notRunning};
+    TARGET_STATUS status{TARGET_STATUS::NOT_RUNNING};
     std::uint32_t pid{};
     std::filesystem::path executable;
 
@@ -40,4 +40,4 @@ private:
     bool hasObservation_{};
 };
 
-} // namespace arena
+} // namespace Arena

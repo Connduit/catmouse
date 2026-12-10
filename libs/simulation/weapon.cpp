@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace arena
+namespace Arena
 {
 
 bool Weapon::update(float dt, bool fire, bool reload)
@@ -33,4 +33,4 @@ bool Weapon::update(float dt, bool fire, bool reload)
     return false;
 }
 
-} // namespace arena
+} // namespace Arena

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace arena
+namespace Arena
 {
 
 struct Weapon
@@ -16,4 +16,4 @@ struct Weapon
     bool update(float dt, bool fire, bool reload);
 };
 
-} // namespace arena
+} // namespace Arena

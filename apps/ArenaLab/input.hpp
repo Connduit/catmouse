@@ -2,7 +2,7 @@
 
 #include "player.hpp"
 
-namespace arena
+namespace Arena
 {
 
 class InputBuffer
@@ -16,4 +16,4 @@ private:
     bool firePressed_{};
 };
 
-} // namespace arena
+} // namespace Arena

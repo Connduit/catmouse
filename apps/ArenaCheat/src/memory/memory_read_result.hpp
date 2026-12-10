@@ -4,22 +4,22 @@
 
 #include <optional>
 
-namespace arena
+namespace Arena
 {
 
-enum class MemoryReadStatus
+enum class MEMORY_READ_STATUS
 {
-    notAttached,
-    anchorMissing,
-    simulationUnbound,
-    readFailed,
-    ok,
+    NOT_ATTACHED,
+    ANCHOR_MISSING,
+    SIMULATION_UNBOUND,
+    READ_FAILED,
+    OK,
 };
 
 struct MemoryReadResult
 {
-    MemoryReadStatus status{MemoryReadStatus::notAttached};
+    MEMORY_READ_STATUS status{MEMORY_READ_STATUS::NOT_ATTACHED};
     std::optional<ArenaLabSnapshot> snapshot;
 };
 
-} // namespace arena
+} // namespace Arena

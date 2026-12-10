@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace arena
+namespace Arena
 {
 namespace
 {
@@ -152,7 +152,7 @@ MemoryReadResult Memory::refresh()
     MemoryReadResult result;
     if (!attached())
     {
-        result.status = MemoryReadStatus::notAttached;
+        result.status = MEMORY_READ_STATUS::NOT_ATTACHED;
         return result;
     }
     const auto ranges = moduleRanges(impl_->handle, impl_->executablePath);
@@ -219,25 +219,25 @@ MemoryReadResult Memory::refresh()
 
     if (impl_->anchorAddress == 0)
     {
-        result.status = MemoryReadStatus::anchorMissing;
+        result.status = MEMORY_READ_STATUS::ANCHOR_MISSING;
         return result;
     }
 
     ArenaLabStateAnchor anchor{};
     if (!readAt(impl_->anchorAddress, &anchor, sizeof(anchor)))
     {
-        result.status = MemoryReadStatus::readFailed;
+        result.status = MEMORY_READ_STATUS::READ_FAILED;
         return result;
     }
     if (anchor.simulationAddress == 0)
     {
         impl_->simulationAddress = 0;
-        result.status = MemoryReadStatus::simulationUnbound;
+        result.status = MEMORY_READ_STATUS::SIMULATION_UNBOUND;
         return result;
     }
     if (anchor.versionField != arenaLabStateVersion)
     {
-        result.status = MemoryReadStatus::readFailed;
+        result.status = MEMORY_READ_STATUS::READ_FAILED;
         return result;
     }
     impl_->simulationAddress = anchor.simulationAddress;
@@ -248,25 +248,25 @@ MemoryReadResult Memory::refresh()
     Player player{};
     if (!readAt(simBase + off.player, &player, sizeof(player)))
     {
-        result.status = MemoryReadStatus::readFailed;
+        result.status = MEMORY_READ_STATUS::READ_FAILED;
         return result;
     }
     Weapon weapon{};
     if (!readAt(simBase + off.weapon, &weapon, sizeof(weapon)))
     {
-        result.status = MemoryReadStatus::readFailed;
+        result.status = MEMORY_READ_STATUS::READ_FAILED;
         return result;
     }
     std::array<Bot, 4> bots{};
     if (!readAt(simBase + off.bots, bots.data(), sizeof(bots)))
     {
-        result.status = MemoryReadStatus::readFailed;
+        result.status = MEMORY_READ_STATUS::READ_FAILED;
         return result;
     }
     float hitIndicator = 0;
     if (!readAt(simBase + off.hitIndicator, &hitIndicator, sizeof(hitIndicator)))
     {
-        result.status = MemoryReadStatus::readFailed;
+        result.status = MEMORY_READ_STATUS::READ_FAILED;
         return result;
     }
 
@@ -285,7 +285,7 @@ MemoryReadResult Memory::refresh()
         .metadata = {observedAt, ++impl_->sequence},
     };
 
-    result.status = MemoryReadStatus::ok;
+    result.status = MEMORY_READ_STATUS::OK;
     return result;
 }
 
@@ -340,4 +340,4 @@ bool Memory::writeYawPitchRoll(float yaw, float pitch, float roll)
            writeMemory(impl_->handle, addr_roll, &roll, sizeof(roll));
 }
 
-} // namespace arena
+} // namespace Arena

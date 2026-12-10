@@ -1,6 +1,6 @@
 #include "entity.hpp"
 
-namespace arena
+namespace Arena
 {
 
 void Vitality::damage(int amount)
@@ -39,4 +39,4 @@ void Bot::update(float dt)
     }
 }
 
-} // namespace arena
+} // namespace Arena

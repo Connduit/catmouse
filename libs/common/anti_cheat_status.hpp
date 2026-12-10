@@ -5,14 +5,14 @@
 #include <fstream>
 #include <string>
 
-namespace arena
+namespace Arena
 {
 
-enum class AntiCheatStatus
+enum class ANTI_CHEAT_STATUS
 {
-    unavailable,
-    monitoring,
-    stopped
+    UNAVAILABLE,
+    MONITORING,
+    STOPPED
 };
 
 inline constexpr auto antiCheatStatusFile = "ArenaAntiCheat.status";
@@ -23,25 +23,25 @@ inline auto unixMilliseconds()
     return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
 }
 
-inline AntiCheatStatus readAntiCheatStatus(const std::filesystem::path& path)
+inline ANTI_CHEAT_STATUS readAntiCheatStatus(const std::filesystem::path& path)
 {
     std::ifstream input(path);
     std::string version, state;
     decltype(unixMilliseconds()) timestamp{};
     if (!(input >> version >> state >> timestamp) || version != "arena-status-v1")
     {
-        return AntiCheatStatus::unavailable;
+        return ANTI_CHEAT_STATUS::UNAVAILABLE;
     }
     if (state == "stopped")
     {
-        return AntiCheatStatus::stopped;
+        return ANTI_CHEAT_STATUS::STOPPED;
     }
     const auto now = unixMilliseconds();
     if (state == "monitoring" && timestamp <= now && timestamp >= now - 5000)
     {
-        return AntiCheatStatus::monitoring;
+        return ANTI_CHEAT_STATUS::MONITORING;
     }
-    return AntiCheatStatus::unavailable;
+    return ANTI_CHEAT_STATUS::UNAVAILABLE;
 }
 
-} // namespace arena
+} // namespace Arena

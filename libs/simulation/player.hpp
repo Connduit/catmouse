@@ -4,7 +4,7 @@
 
 #include <span>
 
-namespace arena
+namespace Arena
 {
 
 struct Command
@@ -34,4 +34,4 @@ struct Player
     void move(const Command& command, float dt, std::span<const Box> solids);
 };
 
-} // namespace arena
+} // namespace Arena

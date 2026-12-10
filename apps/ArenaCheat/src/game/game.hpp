@@ -4,7 +4,7 @@
 
 #include <optional>
 
-namespace arena::cheat
+namespace Arena::Cheat
 {
 
 class Game
@@ -17,11 +17,11 @@ public:
         return snapshot_;
     }
 
-    ObservationFreshness freshnessAt(
+    OBSERVATION_FRESHNESS freshnessAt(
         SnapshotMetadata::Clock::time_point now = SnapshotMetadata::Clock::now()) const;
 
 private:
     std::optional<ArenaLabSnapshot> snapshot_;
 };
 
-} // namespace arena::cheat
+} // namespace Arena::Cheat

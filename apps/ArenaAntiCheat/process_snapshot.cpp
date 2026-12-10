@@ -8,7 +8,7 @@
 #include <tlhelp32.h>
 #include <memory>
 
-namespace arena
+namespace Arena
 {
 namespace fs = std::filesystem;
 namespace
@@ -126,4 +126,4 @@ ProcessSnapshot sampleProcess(std::uint32_t pid, const fs::path& executable,
     return result;
 }
 
-} // namespace arena
+} // namespace Arena

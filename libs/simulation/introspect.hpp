@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace arena
+namespace Arena
 {
 
 // Live-state anchor ArenaLab publishes in its own address space. ArenaCheat
@@ -28,4 +28,4 @@ struct ArenaLabStateAnchor
     std::uintptr_t simulationAddress{}; // &simulation inside ArenaLab
 };
 
-} // namespace arena
+} // namespace Arena
