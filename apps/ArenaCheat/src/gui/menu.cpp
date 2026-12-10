@@ -44,7 +44,8 @@ const char* describe(arena::MemoryReadStatus status) {
 
 } // namespace
 
-Menu::Menu(Font font, arena::cheat::LiveGameSession& session) : font_(font), session_(session) {}
+Menu::Menu(Font font, arena::cheat::LiveGameSession& session, arena::cheat::SessionLog& log)
+    : font_(font), session_(session), log_(log) {}
 
 void Menu::run() {
     while (!WindowShouldClose()) {
@@ -77,13 +78,16 @@ void Menu::update() {
     }
     const Vector2 mouse = GetMousePosition();
     if (CheckCollisionPointRec(mouse, healthButton)) {
-        session_.setInfiniteHealth(!session_.infiniteHealth());
+        auto& feature = session_.infiniteHealth();
+        feature.setEnabled(!feature.enabled(), log_);
     }
     if (CheckCollisionPointRec(mouse, ammoButton)) {
-        session_.setInfiniteAmmo(!session_.infiniteAmmo());
+        auto& feature = session_.infiniteAmmo();
+        feature.setEnabled(!feature.enabled(), log_);
     }
     if (CheckCollisionPointRec(mouse, aimbotButton)) {
-        session_.setAimbot(!session_.aimbot());
+        auto& feature = session_.aimbot();
+        feature.setEnabled(!feature.enabled(), log_);
     }
 }
 
@@ -131,7 +135,7 @@ void Menu::drawHealth() const {
                            arena::Vitality{}.health);
     }
     drawCard(162, "Player health", value);
-    drawToggle(healthButton, session_.infiniteHealth());
+    drawToggle(healthButton, session_.infiniteHealth().enabled());
 }
 
 void Menu::drawAmmunition() const {
@@ -142,17 +146,17 @@ void Menu::drawAmmunition() const {
                            arena::Weapon::capacity, weapon.reserve);
     }
     drawCard(240, "Player ammunition", value);
-    drawToggle(ammoButton, session_.infiniteAmmo());
+    drawToggle(ammoButton, session_.infiniteAmmo().enabled());
 }
 
 void Menu::drawAimbot() const {
     const char* value = detected() ? "Aimbot disabled" : "Aimbot unavailable";
-    if (live() && session_.aimbot()) // TODO: ? 
+    if (live() && session_.aimbot().enabled()) // TODO: ?
     {
         value = TextFormat("Aimbot enabled");
     }
     drawCard(318, "Aimbot", value);
-    drawToggle(aimbotButton, session_.aimbot());
+    drawToggle(aimbotButton, session_.aimbot().enabled());
 }
 
 void Menu::drawSnapshot() const {

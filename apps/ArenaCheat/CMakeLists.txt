@@ -14,7 +14,6 @@ if(ARENALAB_BUILD_ARENACHEAT)
         src/features/aimbot.cpp
         src/features/infinite_ammo.cpp
         src/features/infinite_health.cpp
-        src/features/live_game_session.cpp
         src/gui/menu.cpp
     )
     arena_stage_runtime(ArenaCheat)

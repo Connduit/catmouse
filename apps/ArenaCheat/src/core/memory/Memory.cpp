@@ -1,11 +1,8 @@
-#include "Memory.hpp"
+#include "memory_detail.hpp"
 
 #include "introspect.hpp"
 #include "simulation.hpp"
 
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
 #include <psapi.h>
 
 #include <algorithm>
@@ -18,20 +15,8 @@
 namespace arena {
 namespace {
 
-using PlatformHandle = HANDLE;
-constexpr PlatformHandle kInvalidHandle = nullptr;
-
-struct ModuleRange {
-    std::uintptr_t start{};
-    std::uintptr_t end{};
-};
-
-struct SimulationOffsets {
-    std::size_t player{};
-    std::size_t weapon{};
-    std::size_t bots{};
-    std::size_t hitIndicator{};
-};
+using memory_detail::ModuleRange;
+using memory_detail::SimulationOffsets;
 
 bool readMemory(HANDLE process, std::uintptr_t remoteAddress, void* dest, std::size_t size) {
     if (size == 0) return true;
@@ -78,18 +63,6 @@ std::vector<ModuleRange> moduleRanges(HANDLE process,
 
 } // namespace
 
-struct Memory::Impl {
-    PlatformHandle handle{kInvalidHandle};
-    std::uint32_t pid{};
-    std::filesystem::path executablePath;
-    std::uintptr_t anchorAddress{};
-    std::uintptr_t simulationAddress{};
-    SimulationOffsets offsets{};
-    std::uint64_t sequence{};
-    bool offsetsReady{};
-    bool writable{};
-};
-
 Memory::Memory() : impl_(std::make_unique<Impl>()) {}
 Memory::~Memory() { detach(); }
 
@@ -116,10 +89,10 @@ bool Memory::attach(std::uint32_t pid,
 }
 
 void Memory::detach() {
-    if (impl_->handle && impl_->handle != kInvalidHandle) {
+    if (impl_->handle && impl_->handle != nullptr) {
         CloseHandle(impl_->handle);
     }
-    impl_->handle = kInvalidHandle;
+    impl_->handle = nullptr;
     impl_->pid = 0;
     impl_->executablePath.clear();
     impl_->anchorAddress = 0;
@@ -130,7 +103,7 @@ void Memory::detach() {
 }
 
 bool Memory::attached() const {
-    return impl_->handle != kInvalidHandle && impl_->pid != 0;
+    return impl_->handle != nullptr && impl_->pid != 0;
 }
 
 bool Memory::writable() const {

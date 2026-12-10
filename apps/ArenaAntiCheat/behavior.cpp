@@ -1,4 +1,4 @@
-#include "behavior.hpp"
+#include "behavior_detail.hpp"
 
 #include <numbers>
 
@@ -12,10 +12,7 @@ double yawDelta(double delta) {
     return std::remainder(delta, fullTurn);
 }
 
-struct TargetAngles {
-    double yaw{}, pitch{};
-    double error{};
-};
+using behavior_detail::TargetAngles;
 
 std::optional<TargetAngles> anglesTo(const AimFrame& frame, const AimTarget& target) {
     const auto offset = target.position - (frame.position + Vec3{0, frame.eyeHeight, 0});
@@ -31,7 +28,7 @@ std::optional<TargetAngles> anglesTo(const AimFrame& frame, const AimTarget& tar
 } // namespace
 
 std::optional<BehaviorConfig> loadBehaviorConfig(const std::filesystem::path& path) {
-    struct Setting { const char* name; double BehaviorConfig::*value; double low, high; };
+    using behavior_detail::Setting;
     constexpr Setting settings[]{
         {"windowSeconds", &BehaviorConfig::windowSeconds, 2, 120},
         {"minSamples", &BehaviorConfig::minSamples, 10, 10000},

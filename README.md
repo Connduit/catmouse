@@ -152,11 +152,11 @@ The GUI logs detection transitions and toggle changes to `ArenaCheat.log`.
 The Aimbot control is a disabled placeholder. Its display does not indicate
 that an aim experiment ran.
 
-ArenaCheat's entry point is in `apps/ArenaCheat/src/main.cpp`. The `core` module
-owns the window and font lifetime, `gui` draws the Live Game view, and `target`
-finds the ArenaLab executable. The session in `features` coordinates the
-existing health and ammunition controls with `core/memory`, while
-`diagnostics` records transitions. See [ArenaCheat resources](apps/ArenaCheat/resources/README.md)
+ArenaCheat's entry point is in `apps/ArenaCheat/src/main.cpp`. The application
+in `core` owns the window and font lifetime and coordinates the live session.
+`ProcessManager` finds ArenaLab, `core/memory` handles memory access, and
+`features` contains the individual feature classes. The `gui` module draws
+the Live Game view, and `diagnostics` records transitions. See [ArenaCheat resources](apps/ArenaCheat/resources/README.md)
 for the shared font and its runtime location.
 
 ### Live snapshots

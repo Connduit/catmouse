@@ -1,12 +1,12 @@
 #pragma once
 
-#include "features/live_game_session.hpp"
+#include "core/application.hpp"
 
 #include <raylib.h>
 
 class Menu {
 public:
-    Menu(Font font, arena::cheat::LiveGameSession& session);
+    Menu(Font font, arena::cheat::LiveGameSession& session, arena::cheat::SessionLog& log);
     void run();
 
 private:
@@ -25,6 +25,7 @@ private:
 
     Font font_;
     arena::cheat::LiveGameSession& session_;
+    arena::cheat::SessionLog& log_;
     arena::cheat::TargetObservation target_;
     double nextScan_{};
 };
