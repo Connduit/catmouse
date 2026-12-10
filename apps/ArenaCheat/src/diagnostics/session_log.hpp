@@ -1,15 +1,17 @@
 #pragma once
 
-#include "core/memory_read_result.hpp"
 #include "core/ProcessManager.hpp"
+#include "core/memory/memory_read_result.hpp"
 
 #include <fstream>
 #include <optional>
 #include <tuple>
 
-namespace arena::cheat {
+namespace arena::cheat
+{
 
-class SessionLog {
+class SessionLog
+{
 public:
     explicit SessionLog(const std::filesystem::path& directory);
 

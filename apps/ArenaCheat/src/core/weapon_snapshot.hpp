@@ -1,8 +1,10 @@
 #pragma once
 
-namespace arena {
+namespace arena
+{
 
-struct WeaponSnapshot {
+struct WeaponSnapshot
+{
     int rounds{};
     int reserve{};
     float cooldown{};

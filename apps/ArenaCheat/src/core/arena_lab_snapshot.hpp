@@ -5,9 +5,11 @@
 #include "snapshot_metadata.hpp"
 #include "weapon_snapshot.hpp"
 
-namespace arena {
+namespace arena
+{
 
-struct ArenaLabSnapshot {
+struct ArenaLabSnapshot
+{
     PlayerSnapshot player;
     WeaponSnapshot weapon;
     BotStatistics bots;

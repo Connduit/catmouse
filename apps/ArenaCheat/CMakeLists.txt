@@ -9,9 +9,11 @@ if(ARENALAB_BUILD_ARENACHEAT)
     add_executable(ArenaCheat
         src/main.cpp
         src/core/application.cpp
+        src/core/game.cpp
         src/core/ProcessManager.cpp
         src/diagnostics/session_log.cpp
         src/features/aimbot.cpp
+        src/features/feature_manager.cpp
         src/features/infinite_ammo.cpp
         src/features/infinite_health.cpp
         src/gui/menu.cpp

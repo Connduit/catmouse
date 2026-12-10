@@ -1,12 +1,14 @@
 #pragma once
 
-#include "arena_lab_snapshot.hpp"
+#include "core/arena_lab_snapshot.hpp"
 
 #include <optional>
 
-namespace arena {
+namespace arena
+{
 
-enum class MemoryReadStatus {
+enum class MemoryReadStatus
+{
     notAttached,
     anchorMissing,
     simulationUnbound,
@@ -14,14 +16,17 @@ enum class MemoryReadStatus {
     ok,
 };
 
-struct MemoryReadResult {
+struct MemoryReadResult
+{
     MemoryReadStatus status{MemoryReadStatus::notAttached};
     std::optional<ArenaLabSnapshot> snapshot;
 
     ObservationFreshness freshnessAt(
-        SnapshotMetadata::Clock::time_point now = SnapshotMetadata::Clock::now()) const {
+        SnapshotMetadata::Clock::time_point now = SnapshotMetadata::Clock::now()) const
+    {
         return status == MemoryReadStatus::ok && snapshot
-            ? snapshot->metadata.freshnessAt(now) : ObservationFreshness::unavailable;
+                   ? snapshot->metadata.freshnessAt(now)
+                   : ObservationFreshness::unavailable;
     }
 };
 

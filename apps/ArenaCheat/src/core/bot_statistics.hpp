@@ -1,8 +1,10 @@
 #pragma once
 
-namespace arena {
+namespace arena
+{
 
-struct BotStatistics {
+struct BotStatistics
+{
     int alive{};
     int total{};
 };

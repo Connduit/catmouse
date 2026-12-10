@@ -1,5 +1,6 @@
 #include "core/application.hpp"
 
-int main() {
+int main()
+{
     return arena::cheat::runApplication();
 }

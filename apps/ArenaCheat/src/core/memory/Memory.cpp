@@ -12,22 +12,28 @@
 #include <string>
 #include <vector>
 
-namespace arena {
-namespace {
+namespace arena
+{
+namespace
+{
 
 using memory_detail::ModuleRange;
 using memory_detail::SimulationOffsets;
 
-bool readMemory(HANDLE process, std::uintptr_t remoteAddress, void* dest, std::size_t size) {
-    if (size == 0) return true;
+bool readMemory(HANDLE process, std::uintptr_t remoteAddress, void* dest, std::size_t size)
+{
+    if (size == 0)
+        return true;
     SIZE_T done = 0;
     return ReadProcessMemory(process, reinterpret_cast<LPCVOID>(remoteAddress),
                              dest, size, &done) &&
            done == size;
 }
 
-bool writeMemory(HANDLE process, std::uintptr_t remoteAddress, const void* src, std::size_t size) {
-    if (size == 0) return true;
+bool writeMemory(HANDLE process, std::uintptr_t remoteAddress, const void* src, std::size_t size)
+{
+    if (size == 0)
+        return true;
     SIZE_T done = 0;
     return WriteProcessMemory(process, reinterpret_cast<LPVOID>(remoteAddress),
                               src, size, &done) &&
@@ -35,25 +41,31 @@ bool writeMemory(HANDLE process, std::uintptr_t remoteAddress, const void* src, 
 }
 
 std::vector<ModuleRange> moduleRanges(HANDLE process,
-                                      const std::filesystem::path& expected) {
+                                      const std::filesystem::path& expected)
+{
     std::vector<HMODULE> modules(1024);
     DWORD needed = 0;
     std::vector<ModuleRange> ranges;
     if (!EnumProcessModules(process, modules.data(),
                             static_cast<DWORD>(sizeof(HMODULE) * modules.size()),
-                            &needed)) {
+                            &needed))
+    {
         return ranges;
     }
     const std::size_t count =
         (std::min)(modules.size(), static_cast<std::size_t>(needed) / sizeof(HMODULE));
-    for (std::size_t i = 0; i < count; ++i) {
+    for (std::size_t i = 0; i < count; ++i)
+    {
         wchar_t path[32768] = {};
         const DWORD length = GetModuleFileNameExW(process, modules[i], path, 32768);
-        if (length == 0) continue;
+        if (length == 0)
+            continue;
         std::error_code ec;
-        if (!std::filesystem::equivalent(std::filesystem::path(path), expected, ec)) continue;
+        if (!std::filesystem::equivalent(std::filesystem::path(path), expected, ec))
+            continue;
         MODULEINFO info{};
-        if (GetModuleInformation(process, modules[i], &info, sizeof(info))) {
+        if (GetModuleInformation(process, modules[i], &info, sizeof(info)))
+        {
             const auto base = reinterpret_cast<std::uintptr_t>(info.lpBaseOfDll);
             ranges.push_back({base, base + info.SizeOfImage});
         }
@@ -63,33 +75,56 @@ std::vector<ModuleRange> moduleRanges(HANDLE process,
 
 } // namespace
 
-Memory::Memory() : impl_(std::make_unique<Impl>()) {}
-Memory::~Memory() { detach(); }
+Memory::Memory()
+    : impl_(std::make_unique<Impl>())
+{
+}
+Memory::~Memory()
+{
+    detach();
+}
 
 bool Memory::attach(std::uint32_t pid,
-                                  const std::filesystem::path& executablePath) {
+                    const std::filesystem::path& executablePath)
+{
     detach();
-    if (pid == 0) return false;
+    if (pid == 0)
+        return false;
     impl_->pid = pid;
     impl_->executablePath = executablePath;
     // Try read+write first; fall back to read-only if PROCESS_VM_WRITE is denied.
     impl_->handle = OpenProcess(PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_QUERY_INFORMATION,
                                 FALSE, pid);
-    if (impl_->handle) {
+    if (impl_->handle)
+    {
         impl_->writable = true;
-    } else {
+    }
+    else
+    {
         impl_->handle = OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, FALSE, pid);
         impl_->writable = false;
     }
-    if (!impl_->handle) {
+    if (!impl_->handle)
+    {
         impl_->pid = 0;
         return false;
     }
     return true;
 }
 
-void Memory::detach() {
-    if (impl_->handle && impl_->handle != nullptr) {
+bool Memory::connect(std::uint32_t pid, const std::filesystem::path& executablePath)
+{
+    if (attached() && impl_->pid == pid && impl_->executablePath == executablePath)
+    {
+        return true;
+    }
+    return attach(pid, executablePath);
+}
+
+void Memory::detach()
+{
+    if (impl_->handle)
+    {
         CloseHandle(impl_->handle);
     }
     impl_->handle = nullptr;
@@ -102,26 +137,32 @@ void Memory::detach() {
     impl_->writable = false;
 }
 
-bool Memory::attached() const {
+bool Memory::attached() const
+{
     return impl_->handle != nullptr && impl_->pid != 0;
 }
 
-bool Memory::writable() const {
+bool Memory::writable() const
+{
     return impl_->writable && attached();
 }
 
-MemoryReadResult Memory::refresh() {
+MemoryReadResult Memory::refresh()
+{
     MemoryReadResult result;
-    if (!attached()) {
+    if (!attached())
+    {
         result.status = MemoryReadStatus::notAttached;
         return result;
     }
     const auto ranges = moduleRanges(impl_->handle, impl_->executablePath);
-    auto readAt = [&](std::uintptr_t remoteAddress, void* dest, std::size_t size) {
+    auto readAt = [&](std::uintptr_t remoteAddress, void* dest, std::size_t size)
+    {
         return readMemory(impl_->handle, remoteAddress, dest, size);
     };
 
-    if (!impl_->offsetsReady) {
+    if (!impl_->offsetsReady)
+    {
         Simulation sim;
         impl_->offsets.player = reinterpret_cast<std::uintptr_t>(&sim.player_) -
                                 reinterpret_cast<std::uintptr_t>(&sim);
@@ -134,18 +175,24 @@ MemoryReadResult Memory::refresh() {
         impl_->offsetsReady = true;
     }
 
-    if (impl_->anchorAddress == 0) {
+    if (impl_->anchorAddress == 0)
+    {
         constexpr std::size_t scanChunk = 8192;
         constexpr std::size_t magicSize = sizeof(arenaLabStateMagic);
         std::vector<unsigned char> buffer(scanChunk);
-        for (const auto& range : ranges) {
+        for (const auto& range : ranges)
+        {
             for (std::uintptr_t addr = range.start; addr + magicSize <= range.end;
-                 addr += scanChunk - magicSize + 1) {
+                 addr += scanChunk - magicSize + 1)
+            {
                 const std::size_t chunk =
                     (std::min)(scanChunk, static_cast<std::size_t>(range.end - addr));
-                if (!readAt(addr, buffer.data(), chunk)) break;
-                for (std::size_t i = 0; i + magicSize <= chunk; ++i) {
-                    if (std::memcmp(buffer.data() + i, arenaLabStateMagic, magicSize) != 0) {
+                if (!readAt(addr, buffer.data(), chunk))
+                    break;
+                for (std::size_t i = 0; i + magicSize <= chunk; ++i)
+                {
+                    if (std::memcmp(buffer.data() + i, arenaLabStateMagic, magicSize) != 0)
+                    {
                         continue;
                     }
                     ArenaLabStateAnchor probe{};
@@ -156,33 +203,40 @@ MemoryReadResult Memory::refresh() {
                     if (readAt(candidate, &probe, sizeof(probe)) &&
                         probe.versionField == arenaLabStateVersion &&
                         probe.simulationAddress != 0 &&
-                        readAt(probe.simulationAddress, &firstByte, sizeof(firstByte))) {
+                        readAt(probe.simulationAddress, &firstByte, sizeof(firstByte)))
+                    {
                         impl_->anchorAddress = candidate;
                         break;
                     }
                 }
-                if (impl_->anchorAddress != 0) break;
+                if (impl_->anchorAddress != 0)
+                    break;
             }
-            if (impl_->anchorAddress != 0) break;
+            if (impl_->anchorAddress != 0)
+                break;
         }
     }
 
-    if (impl_->anchorAddress == 0) {
+    if (impl_->anchorAddress == 0)
+    {
         result.status = MemoryReadStatus::anchorMissing;
         return result;
     }
 
     ArenaLabStateAnchor anchor{};
-    if (!readAt(impl_->anchorAddress, &anchor, sizeof(anchor))) {
+    if (!readAt(impl_->anchorAddress, &anchor, sizeof(anchor)))
+    {
         result.status = MemoryReadStatus::readFailed;
         return result;
     }
-    if (anchor.simulationAddress == 0) {
+    if (anchor.simulationAddress == 0)
+    {
         impl_->simulationAddress = 0;
         result.status = MemoryReadStatus::simulationUnbound;
         return result;
     }
-    if (anchor.versionField != arenaLabStateVersion) {
+    if (anchor.versionField != arenaLabStateVersion)
+    {
         result.status = MemoryReadStatus::readFailed;
         return result;
     }
@@ -192,29 +246,36 @@ MemoryReadResult Memory::refresh() {
     const auto& off = impl_->offsets;
 
     Player player{};
-    if (!readAt(simBase + off.player, &player, sizeof(player))) {
+    if (!readAt(simBase + off.player, &player, sizeof(player)))
+    {
         result.status = MemoryReadStatus::readFailed;
         return result;
     }
     Weapon weapon{};
-    if (!readAt(simBase + off.weapon, &weapon, sizeof(weapon))) {
+    if (!readAt(simBase + off.weapon, &weapon, sizeof(weapon)))
+    {
         result.status = MemoryReadStatus::readFailed;
         return result;
     }
     std::array<Bot, 4> bots{};
-    if (!readAt(simBase + off.bots, bots.data(), sizeof(bots))) {
+    if (!readAt(simBase + off.bots, bots.data(), sizeof(bots)))
+    {
         result.status = MemoryReadStatus::readFailed;
         return result;
     }
     float hitIndicator = 0;
-    if (!readAt(simBase + off.hitIndicator, &hitIndicator, sizeof(hitIndicator))) {
+    if (!readAt(simBase + off.hitIndicator, &hitIndicator, sizeof(hitIndicator)))
+    {
         result.status = MemoryReadStatus::readFailed;
         return result;
     }
 
     const auto observedAt = SnapshotMetadata::Clock::now();
     const auto alive = std::count_if(bots.begin(), bots.end(),
-                                    [](const Bot& bot) { return bot.life.alive(); });
+                                     [](const Bot& bot)
+                                     {
+                                         return bot.life.alive();
+                                     });
     result.snapshot = ArenaLabSnapshot{
         .player = {player.life.health, player.life.alive(), player.life.respawnTime,
                    player.position, player.velocity, player.yaw, player.pitch,
@@ -228,29 +289,37 @@ MemoryReadResult Memory::refresh() {
     return result;
 }
 
-bool Memory::writePlayerHealth(int health) {
-    if (!writable() || impl_->simulationAddress == 0) return false;
+bool Memory::writePlayerHealth(int health)
+{
+    if (!writable() || impl_->simulationAddress == 0)
+        return false;
     const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.player +
                                 offsetof(Player, life) + offsetof(Vitality, health);
     return writeMemory(impl_->handle, addr, &health, sizeof(health));
 }
 
-bool Memory::writeWeaponRounds(int rounds) {
-    if (!writable() || impl_->simulationAddress == 0) return false;
+bool Memory::writeWeaponRounds(int rounds)
+{
+    if (!writable() || impl_->simulationAddress == 0)
+        return false;
     const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.weapon +
                                 offsetof(Weapon, rounds);
     return writeMemory(impl_->handle, addr, &rounds, sizeof(rounds));
 }
 
-bool Memory::writeWeaponReserve(int reserve) {
-    if (!writable() || impl_->simulationAddress == 0) return false;
+bool Memory::writeWeaponReserve(int reserve)
+{
+    if (!writable() || impl_->simulationAddress == 0)
+        return false;
     const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.weapon +
                                 offsetof(Weapon, reserve);
     return writeMemory(impl_->handle, addr, &reserve, sizeof(reserve));
 }
 
-bool Memory::writeWeaponReloadTime(float time) {
-    if (!writable() || impl_->simulationAddress == 0) return false;
+bool Memory::writeWeaponReloadTime(float time)
+{
+    if (!writable() || impl_->simulationAddress == 0)
+        return false;
     const std::uintptr_t addr = impl_->simulationAddress + impl_->offsets.weapon +
                                 offsetof(Weapon, reloadTime);
     return writeMemory(impl_->handle, addr, &time, sizeof(time));
@@ -258,7 +327,7 @@ bool Memory::writeWeaponReloadTime(float time) {
 
 bool Memory::writeYawPitchRoll(float yaw, float pitch, float roll)
 {
-    if (!writable() || impl_->simulationAddress == 0) 
+    if (!writable() || impl_->simulationAddress == 0)
     {
         return false;
     }
@@ -266,10 +335,9 @@ bool Memory::writeYawPitchRoll(float yaw, float pitch, float roll)
     const std::uintptr_t addr_pitch = impl_->simulationAddress + impl_->offsets.player + offsetof(Player, pitch);
     const std::uintptr_t addr_roll = impl_->simulationAddress + impl_->offsets.player + offsetof(Player, roll);
 
-    return writeMemory(impl_->handle, addr_yaw, &yaw, sizeof(yaw)) && 
-           writeMemory(impl_->handle, addr_pitch, &pitch, sizeof(pitch)) && 
+    return writeMemory(impl_->handle, addr_yaw, &yaw, sizeof(yaw)) &&
+           writeMemory(impl_->handle, addr_pitch, &pitch, sizeof(pitch)) &&
            writeMemory(impl_->handle, addr_roll, &roll, sizeof(roll));
 }
-
 
 } // namespace arena

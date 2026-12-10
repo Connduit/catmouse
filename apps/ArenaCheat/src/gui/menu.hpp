@@ -1,20 +1,21 @@
 #pragma once
 
-#include "core/application.hpp"
-
 #include <raylib.h>
 
-class Menu {
-public:
-    Menu(Font font, arena::cheat::LiveGameSession& session, arena::cheat::SessionLog& log);
-    void run();
+namespace arena::cheat
+{
+class Game;
+class FeatureManager;
+}
 
-private:
-    bool detected() const;
-    bool live() const;
-    bool canWrite() const;
+class Menu
+{
+public:
+    Menu(Font font, const arena::cheat::Game& game, arena::cheat::FeatureManager& features);
     void update();
     void draw() const;
+
+private:
     void drawHeader() const;
     void drawHealth() const;
     void drawAmmunition() const;
@@ -24,8 +25,6 @@ private:
     void drawToggle(Rectangle bounds, bool on) const;
 
     Font font_;
-    arena::cheat::LiveGameSession& session_;
-    arena::cheat::SessionLog& log_;
-    arena::cheat::TargetObservation target_;
-    double nextScan_{};
+    const arena::cheat::Game& game_;
+    arena::cheat::FeatureManager& features_;
 };

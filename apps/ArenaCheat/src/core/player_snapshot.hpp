@@ -2,9 +2,11 @@
 
 #include "math.hpp"
 
-namespace arena {
+namespace arena
+{
 
-struct PlayerSnapshot {
+struct PlayerSnapshot
+{
     int health{};
     bool alive{};
     float respawnTime{};

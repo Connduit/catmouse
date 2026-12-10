@@ -1,20 +1,15 @@
 #include "aimbot.hpp"
 
 #include "core/memory/Memory.hpp"
-#include "diagnostics/session_log.hpp"
 #include <Windows.h>
 
-namespace arena::cheat {
+namespace arena::cheat
+{
 
-void Aimbot::setEnabled(bool enabled, SessionLog& log) {
-    if (enabled_ != enabled) {
-        enabled_ = enabled;
-        log.featureChanged("aimbot", enabled);
-    }
-}
-
-void Aimbot::apply(Memory& reader) const {
-    if (!enabled_ || !GetAsyncKeyState('V')) {
+void applyAimbot(Memory& reader)
+{
+    if (!GetAsyncKeyState('V'))
+    {
         return;
     }
     // TODO: getNearestPlayer

@@ -8,15 +8,19 @@
 
 #include <cstddef>
 
-namespace arena {
-namespace memory_detail {
+namespace arena
+{
+namespace memory_detail
+{
 
-struct ModuleRange {
+struct ModuleRange
+{
     std::uintptr_t start{};
     std::uintptr_t end{};
 };
 
-struct SimulationOffsets {
+struct SimulationOffsets
+{
     std::size_t player{};
     std::size_t weapon{};
     std::size_t bots{};
@@ -25,7 +29,8 @@ struct SimulationOffsets {
 
 } // namespace memory_detail
 
-struct Memory::Impl {
+struct Memory::Impl
+{
     HANDLE handle{};
     std::uint32_t pid{};
     std::filesystem::path executablePath;

@@ -4,17 +4,25 @@
 #include <filesystem>
 #include <vector>
 
-namespace arena::cheat {
+namespace arena::cheat
+{
 
-enum class TargetStatus { notRunning, detected, scanUnavailable };
+enum class TargetStatus
+{
+    notRunning,
+    detected,
+    scanUnavailable
+};
 
-struct TargetProcess {
+struct TargetProcess
+{
     TargetStatus status{TargetStatus::notRunning};
     std::uint32_t pid{};
     std::filesystem::path executable;
 };
 
-class ProcessManager {
+class ProcessManager
+{
 public:
     explicit ProcessManager(std::filesystem::path applicationDirectory);
     TargetProcess scan() const;

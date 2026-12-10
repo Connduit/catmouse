@@ -1,21 +1,13 @@
 #pragma once
 
-namespace arena {
+namespace arena
+{
 class Memory;
 }
 
-namespace arena::cheat {
+namespace arena::cheat
+{
 
-class SessionLog;
-
-class InfiniteAmmo {
-public:
-    void setEnabled(bool enabled, SessionLog& log);
-    bool enabled() const { return enabled_; }
-    void apply(Memory& reader) const;
-
-private:
-    bool enabled_{};
-};
+void applyInfiniteAmmo(Memory& reader);
 
 } // namespace arena::cheat
