@@ -14,9 +14,9 @@ struct TargetProcess {
     std::filesystem::path executable;
 };
 
-class ArenaLabTarget {
+class ProcessManager {
 public:
-    explicit ArenaLabTarget(std::filesystem::path applicationDirectory);
+    explicit ProcessManager(std::filesystem::path applicationDirectory);
     TargetProcess scan() const;
 
 private:

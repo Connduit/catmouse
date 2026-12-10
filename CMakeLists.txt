@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
 project(ArenaLab LANGUAGES CXX)
 
+if(NOT WIN32)
+    message(FATAL_ERROR "ArenaLab requires a Windows target.")
+endif()
+
 get_property(multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 
 if(NOT multi_config AND NOT CMAKE_BUILD_TYPE)

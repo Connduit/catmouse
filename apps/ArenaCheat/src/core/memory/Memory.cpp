@@ -3,34 +3,23 @@
 #include "introspect.hpp"
 #include "simulation.hpp"
 
-#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #include <psapi.h>
-#else
-#include <fcntl.h>
-#include <unistd.h>
-#endif
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstring>
-#include <fstream>
 #include <string>
 #include <vector>
 
 namespace arena {
 namespace {
 
-#ifdef _WIN32
 using PlatformHandle = HANDLE;
 constexpr PlatformHandle kInvalidHandle = nullptr;
-#else
-using PlatformHandle = int;
-constexpr PlatformHandle kInvalidHandle = -1;
-#endif
 
 struct ModuleRange {
     std::uintptr_t start{};
@@ -44,7 +33,6 @@ struct SimulationOffsets {
     std::size_t hitIndicator{};
 };
 
-#ifdef _WIN32
 bool readMemory(HANDLE process, std::uintptr_t remoteAddress, void* dest, std::size_t size) {
     if (size == 0) return true;
     SIZE_T done = 0;
@@ -87,49 +75,6 @@ std::vector<ModuleRange> moduleRanges(HANDLE process,
     }
     return ranges;
 }
-#else
-bool readMemory(int memFd, std::uintptr_t remoteAddress, void* dest, std::size_t size) {
-    if (size == 0) return true;
-    ssize_t got = ::pread(memFd, dest, size, static_cast<off_t>(remoteAddress));
-    return got == static_cast<ssize_t>(size);
-}
-
-bool writeMemory(int memFd, std::uintptr_t remoteAddress, const void* src, std::size_t size) {
-    if (size == 0) return true;
-    ssize_t wrote = ::pwrite(memFd, src, size, static_cast<off_t>(remoteAddress));
-    return wrote == static_cast<ssize_t>(size);
-}
-
-std::vector<ModuleRange> moduleRanges(std::uint32_t pid,
-                                      const std::filesystem::path& expected) {
-    std::vector<ModuleRange> ranges;
-    std::ifstream maps("/proc/" + std::to_string(pid) + "/maps");
-    std::string line;
-    while (std::getline(maps, line)) {
-        const auto dash = line.find('-');
-        if (dash == std::string::npos) continue;
-        const auto space = line.find(' ', dash);
-        if (space == std::string::npos) continue;
-        std::uintptr_t start{}, end{};
-        try {
-            start = std::stoull(line.substr(0, dash), nullptr, 16);
-            end = std::stoull(line.substr(dash + 1, space - dash - 1), nullptr, 16);
-        } catch (...) {
-            continue;
-        }
-        if (space + 1 >= line.size() || line[space + 1] != 'r') continue;
-        const auto pathStart = line.find_first_of("/\\", space);
-        if (pathStart == std::string::npos) continue;
-        std::error_code ec;
-        if (!std::filesystem::equivalent(std::filesystem::path(line.substr(pathStart)),
-                                         expected, ec)) {
-            continue;
-        }
-        ranges.push_back({start, end});
-    }
-    return ranges;
-}
-#endif
 
 } // namespace
 
@@ -154,7 +99,6 @@ bool Memory::attach(std::uint32_t pid,
     if (pid == 0) return false;
     impl_->pid = pid;
     impl_->executablePath = executablePath;
-#ifdef _WIN32
     // Try read+write first; fall back to read-only if PROCESS_VM_WRITE is denied.
     impl_->handle = OpenProcess(PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_QUERY_INFORMATION,
                                 FALSE, pid);
@@ -168,34 +112,13 @@ bool Memory::attach(std::uint32_t pid,
         impl_->pid = 0;
         return false;
     }
-#else
-    const std::string path = "/proc/" + std::to_string(pid) + "/mem";
-    impl_->handle = ::open(path.c_str(), O_RDWR);
-    if (impl_->handle >= 0) {
-        impl_->writable = true;
-    } else {
-        impl_->handle = ::open(path.c_str(), O_RDONLY);
-        impl_->writable = false;
-    }
-    if (impl_->handle < 0) {
-        impl_->handle = kInvalidHandle;
-        impl_->pid = 0;
-        return false;
-    }
-#endif
     return true;
 }
 
 void Memory::detach() {
-#ifdef _WIN32
     if (impl_->handle && impl_->handle != kInvalidHandle) {
         CloseHandle(impl_->handle);
     }
-#else
-    if (impl_->handle != kInvalidHandle) {
-        ::close(impl_->handle);
-    }
-#endif
     impl_->handle = kInvalidHandle;
     impl_->pid = 0;
     impl_->executablePath.clear();
@@ -220,17 +143,10 @@ MemoryReadResult Memory::refresh() {
         result.status = MemoryReadStatus::notAttached;
         return result;
     }
-#ifdef _WIN32
     const auto ranges = moduleRanges(impl_->handle, impl_->executablePath);
     auto readAt = [&](std::uintptr_t remoteAddress, void* dest, std::size_t size) {
         return readMemory(impl_->handle, remoteAddress, dest, size);
     };
-#else
-    const auto ranges = moduleRanges(impl_->pid, impl_->executablePath);
-    auto readAt = [&](std::uintptr_t remoteAddress, void* dest, std::size_t size) {
-        return readMemory(impl_->handle, remoteAddress, dest, size);
-    };
-#endif
 
     if (!impl_->offsetsReady) {
         Simulation sim;

@@ -1,15 +1,12 @@
-#include "arena_lab_target.hpp"
+#include "ProcessManager.hpp"
 
-#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <tlhelp32.h>
 
 #include <memory>
-#endif
 
 #include <algorithm>
-#include <charconv>
 #include <utility>
 
 namespace arena::cheat {
@@ -17,15 +14,11 @@ namespace {
 
 namespace fs = std::filesystem;
 
-#ifdef _WIN32
 constexpr auto executable = L"ArenaLab.exe";
-#else
-constexpr auto executable = "ArenaLab";
-#endif
 
 } // namespace
 
-ArenaLabTarget::ArenaLabTarget(fs::path applicationDirectory) {
+ProcessManager::ProcessManager(fs::path applicationDirectory) {
     applicationDirectory = applicationDirectory.lexically_normal();
     if (!applicationDirectory.has_filename()) {
         applicationDirectory = applicationDirectory.parent_path();
@@ -50,18 +43,17 @@ ArenaLabTarget::ArenaLabTarget(fs::path applicationDirectory) {
     }
 }
 
-bool ArenaLabTarget::isExpectedExecutable(const fs::path& path) const {
+bool ProcessManager::isExpectedExecutable(const fs::path& path) const {
     return std::ranges::any_of(expectedPaths_, [&](const fs::path& expected) {
         std::error_code error;
         return fs::equivalent(path, expected, error);
     });
 }
 
-TargetProcess ArenaLabTarget::scan() const {
+TargetProcess ProcessManager::scan() const {
     std::uint32_t found{};
     fs::path foundPath;
 
-#ifdef _WIN32
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot == INVALID_HANDLE_VALUE) {
         return {TargetStatus::scanUnavailable};
@@ -95,31 +87,6 @@ TargetProcess ArenaLabTarget::scan() const {
     if (GetLastError() != ERROR_NO_MORE_FILES) {
         return {TargetStatus::scanUnavailable};
     }
-#elif defined(__linux__)
-    std::error_code error;
-    fs::directory_iterator entry("/proc", error);
-    const fs::directory_iterator end;
-    for (; !error && entry != end; entry.increment(error)) {
-        const auto name = entry->path().filename().string();
-        std::uint32_t pid{};
-        const auto parsed = std::from_chars(name.data(), name.data() + name.size(), pid);
-        if (parsed.ec != std::errc{} || parsed.ptr != name.data() + name.size()) {
-            continue;
-        }
-        std::error_code linkError;
-        const auto path = fs::read_symlink(entry->path() / "exe", linkError);
-        if (!linkError && path.filename() == executable && isExpectedExecutable(path) &&
-            (found == 0 || pid < found)) {
-            found = pid;
-            foundPath = path;
-        }
-    }
-    if (error) {
-        return {TargetStatus::scanUnavailable};
-    }
-#else
-    return {TargetStatus::scanUnavailable};
-#endif
 
     if (found) {
         return {TargetStatus::detected, found, std::move(foundPath)};

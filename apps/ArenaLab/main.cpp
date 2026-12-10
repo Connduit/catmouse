@@ -8,11 +8,7 @@
 #include <string>
 #include <string_view>
 
-#ifdef _WIN32
 #include <process.h>
-#else
-#include <unistd.h>
-#endif
 
 namespace {
 // Live-state anchor published for external readers (ArenaCheat). The anchor is
@@ -45,11 +41,7 @@ int main() {
     const std::string directory = GetApplicationDirectory();
     const std::filesystem::path statusPath =
         std::filesystem::path(std::u8string(directory.begin(), directory.end())) / arena::antiCheatStatusFile;
-#ifdef _WIN32
     const auto pid = _getpid();
-#else
-    const auto pid = getpid();
-#endif
     const auto telemetry = arena::telemetryPath(statusPath.parent_path(), pid);
     const auto aimPath = arena::aimTelemetryPath(statusPath.parent_path(), pid);
     std::deque<arena::AimFrame> aimFrames;

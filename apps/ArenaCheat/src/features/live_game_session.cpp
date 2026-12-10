@@ -1,10 +1,6 @@
 #include "live_game_session.hpp"
 
 #include "diagnostics/session_log.hpp"
-#include "entity.hpp"
-#include "weapon.hpp"
-
-#include <Windows.h>
 
 namespace arena::cheat {
 
@@ -28,15 +24,9 @@ TargetObservation LiveGameSession::refresh() {
         if (reader_.attached()) {
             result.memory = reader_.refresh();
             if (result.memory.freshnessAt() == ObservationFreshness::valid) {
-                if (infiniteHealth_) {
-                    applyInfiniteHealth();
-                }
-                if (infiniteAmmo_) {
-                    applyInfiniteAmmo();
-                }
-                if (aimbot_ && GetAsyncKeyState('V')) {
-                    applyAimbot();
-                }
+                infiniteHealth_.apply(reader_);
+                infiniteAmmo_.apply(reader_);
+                aimbot_.apply(reader_);
             }
         }
     } else if (process.status == TargetStatus::notRunning && attachedPid_ != 0) {
@@ -49,44 +39,19 @@ TargetObservation LiveGameSession::refresh() {
 }
 
 void LiveGameSession::setInfiniteHealth(bool enabled) {
-    if (infiniteHealth_ != enabled) {
-        infiniteHealth_ = enabled;
-        log_.featureChanged("infinite-health", enabled);
-    }
+    infiniteHealth_.setEnabled(enabled, log_);
 }
 
 void LiveGameSession::setInfiniteAmmo(bool enabled) {
-    if (infiniteAmmo_ != enabled) {
-        infiniteAmmo_ = enabled;
-        log_.featureChanged("infinite-ammo", enabled);
-    }
+    infiniteAmmo_.setEnabled(enabled, log_);
 }
 
 void LiveGameSession::setAimbot(bool enabled) {
-    if (aimbot_ != enabled) {
-        aimbot_ = enabled;
-        log_.featureChanged("aimbot", enabled);
-    }
+    aimbot_.setEnabled(enabled, log_);
 }
 
 bool LiveGameSession::writerAttached() const {
     return reader_.writable();
-}
-
-void LiveGameSession::applyInfiniteHealth() {
-    reader_.writePlayerHealth(Vitality{}.health);
-}
-
-void LiveGameSession::applyInfiniteAmmo() {
-    reader_.writeWeaponRounds(Weapon::capacity);
-    reader_.writeWeaponReserve(Weapon{}.reserve);
-    reader_.writeWeaponReloadTime(0.0f);
-}
-
-void LiveGameSession::applyAimbot() {
-    // TODO: getNearestPlayer
-    // TODO: calculateAngle
-    reader_.writeYawPitchRoll(0.0f, 0.0f, 0.0f);
 }
 
 } // namespace arena::cheat

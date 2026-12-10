@@ -4,18 +4,13 @@ ArenaLab is a Phase 1 educational FPS and a foundation for future anti-cheat res
 
 ## Build and run
 
-Use CMake 3.24 or later, Git, and a C/C++ compiler with C++20 support. CMake FetchContent downloads raylib 5.5 during the first client configure. Linux needs an X11 display with OpenGL support to run the game. On Debian or Ubuntu, install the build prerequisites with:
-
-```sh
-sudo apt-get install build-essential cmake git libgl1-mesa-dev libx11-dev \
-  libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
-```
+Install CMake 3.24 or later, Git, and Visual Studio 2022 with **Desktop development with C++** and a Windows SDK. CMake FetchContent downloads raylib 5.5 during the first client configure.
 
 ### Debug and Release presets
 
 From the repository root:
 
-```sh
+```powershell
 cmake --preset debug
 cmake --build --preset debug --parallel
 ctest --preset debug
@@ -25,8 +20,7 @@ cmake --build --preset release --parallel
 ctest --preset release
 ```
 
-On Windows, install Visual Studio 2022 with **Desktop development with C++**
-and a Windows SDK. Add `-G "Visual Studio 17 2022" -A x64` to the first configure
+Add `-G "Visual Studio 17 2022" -A x64` to the first configure
 of each preset if needed. Both presets build ArenaLab, ArenaCheat, and ArenaAntiCheat.
 
 The build helper and presets use the same layout, with `Debug` or `Release`
@@ -46,7 +40,7 @@ build/
 
 Remove a configuration's compiled outputs with CMake's clean target:
 
-```sh
+```powershell
 cmake --build --preset debug --target clean
 cmake --build --preset release --target clean
 ```
@@ -59,14 +53,14 @@ build and test again.
 
 To build only a target from a configured Debug preset:
 
-```sh
+```powershell
 cmake --build --preset debug --target ArenaLab
 cmake --build --preset debug --target ArenaCheat
 ```
 
 For build-only runs, use the existing helper from the repository root:
 
-```sh
+```powershell
 cmake -P build-all.cmake
 cmake -P build-all.cmake -- debug arena-cheat
 cmake -P build-all.cmake -- --help
@@ -86,7 +80,7 @@ component-only build trees.
 
 ### Headless simulation tests
 
-```sh
+```powershell
 cmake -S . -B build/headless -DCMAKE_BUILD_TYPE=Debug -DARENALAB_BUILD_GAME=OFF -DARENALAB_BUILD_SECURITY_LAB=OFF -DARENALAB_BUILD_ANTICHEAT=OFF -DBUILD_TESTING=ON
 cmake --build build/headless --config Debug --parallel
 ctest --test-dir build/headless -C Debug --output-on-failure
@@ -96,12 +90,12 @@ ctest --test-dir build/headless -C Debug --output-on-failure
 
 Launch from the repository root using the paths for your build.
 
-| Application | Linux | Windows PowerShell |
-| --- | --- | --- |
-| Debug ArenaLab | `./build/Debug/bin/ArenaLab` | `.\build\Debug\bin\ArenaLab.exe` |
-| Debug ArenaCheat | `./build/Debug/bin/ArenaCheat` | `.\build\Debug\bin\ArenaCheat.exe` |
-| Release ArenaLab | `./build/Release/bin/ArenaLab` | `.\build\Release\bin\ArenaLab.exe` |
-| Release ArenaCheat | `./build/Release/bin/ArenaCheat` | `.\build\Release\bin\ArenaCheat.exe` |
+| Application | Windows PowerShell |
+| --- | --- |
+| Debug ArenaLab | `.\build\Debug\bin\ArenaLab.exe` |
+| Debug ArenaCheat | `.\build\Debug\bin\ArenaCheat.exe` |
+| Release ArenaLab | `.\build\Release\bin\ArenaLab.exe` |
+| Release ArenaCheat | `.\build\Release\bin\ArenaCheat.exe` |
 
 ArenaLab runs on its own. Open ArenaCheat to monitor a running ArenaLab in the Live Game view.
 
@@ -143,8 +137,7 @@ The `arena_sim` library depends only on the C++ standard library and can be driv
 ## ArenaCheat GUI
 
 Run `cmake -P build-all.cmake -- debug arena-cheat` to build the game and GUI.
-Open `build/Debug/bin/ArenaCheat` on Linux or
-`build/Debug/bin/ArenaCheat.exe` with Visual Studio.
+Open `build/Debug/bin/ArenaCheat.exe`.
 
 ArenaCheat opens directly to the Live Game view. It recognizes ArenaLab under
 `build/Debug`, `build/Release`, or next to ArenaCheat. When the live read
@@ -193,8 +186,6 @@ rounds falling when the player fires.
 
 | Check | Observed result |
 | --- | --- |
-| Linux Debug and Release gameplay | Both launched under Xvfb, accepted movement and firing, showed 52 health and 8 magazine rounds with 60 in reserve, and exited cleanly. |
-| Automated Linux gameplay regressions | Passed in Debug and Release. |
 | Live external memory modification | Unverified for both scenarios and build configurations. |
 | Native Windows gameplay | Unverified. |
 

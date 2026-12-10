@@ -1,7 +1,10 @@
 #pragma once
 
+#include "aimbot.hpp"
+#include "core/ProcessManager.hpp"
 #include "core/memory/Memory.hpp"
-#include "target/arena_lab_target.hpp"
+#include "infinite_ammo.hpp"
+#include "infinite_health.hpp"
 
 namespace arena::cheat {
 
@@ -19,26 +22,22 @@ public:
     TargetObservation refresh();
 
     void setInfiniteHealth(bool enabled);
-    bool infiniteHealth() const { return infiniteHealth_; }
+    bool infiniteHealth() const { return infiniteHealth_.enabled(); }
     void setInfiniteAmmo(bool enabled);
-    bool infiniteAmmo() const { return infiniteAmmo_; }
+    bool infiniteAmmo() const { return infiniteAmmo_.enabled(); }
     void setAimbot(bool enabled);
-    bool aimbot() const { return aimbot_; }
+    bool aimbot() const { return aimbot_.enabled(); }
     bool writerAttached() const;
 
 private:
-    void applyInfiniteHealth();
-    void applyInfiniteAmmo();
-    void applyAimbot();
-
-    ArenaLabTarget target_;
+    ProcessManager target_;
     SessionLog& log_;
     Memory reader_;
     std::uint32_t attachedPid_{};
     std::filesystem::path attachedExecutable_;
-    bool infiniteHealth_{};
-    bool infiniteAmmo_{};
-    bool aimbot_{};
+    InfiniteHealth infiniteHealth_;
+    InfiniteAmmo infiniteAmmo_;
+    Aimbot aimbot_;
 };
 
 } // namespace arena::cheat

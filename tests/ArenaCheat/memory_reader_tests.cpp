@@ -9,11 +9,7 @@
 #include <iostream>
 #include <string_view>
 
-#ifdef _WIN32
 #include <windows.h>
-#else
-#include <unistd.h>
-#endif
 
 namespace {
 
@@ -34,21 +30,13 @@ volatile ArenaLabStateAnchor g_testAnchor{
 };
 
 std::filesystem::path currentExecutable() {
-#ifdef _WIN32
     wchar_t path[32768] = {};
     GetModuleFileNameW(nullptr, path, 32768);
     return std::filesystem::path(path);
-#else
-    return std::filesystem::read_symlink("/proc/self/exe");
-#endif
 }
 
 std::uint32_t currentPid() {
-#ifdef _WIN32
     return GetCurrentProcessId();
-#else
-    return static_cast<std::uint32_t>(getpid());
-#endif
 }
 
 } // namespace

@@ -1,15 +1,12 @@
 #include "arena_lab_monitor.hpp"
 
-#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <tlhelp32.h>
 
 #include <memory>
-#endif
 
 #include <algorithm>
-#include <charconv>
 #include <chrono>
 #include <ostream>
 
@@ -18,11 +15,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-#ifdef _WIN32
 constexpr auto executable = L"ArenaLab.exe";
-#else
-constexpr auto executable = "ArenaLab";
-#endif
 
 const char* describe(TargetStatus status) {
     switch (status) {
@@ -88,7 +81,6 @@ TargetObservation ArenaLabMonitor::observe() const {
     // Only query executable identity for detection. Hold no process handle between scans.
     std::uint32_t found{};
     fs::path executablePath;
-#ifdef _WIN32
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot == INVALID_HANDLE_VALUE) {
         return {TargetStatus::scanUnavailable};
@@ -121,31 +113,6 @@ TargetObservation ArenaLabMonitor::observe() const {
     if (GetLastError() != ERROR_NO_MORE_FILES) {
         return {TargetStatus::scanUnavailable};
     }
-#elif defined(__linux__)
-    std::error_code error;
-    fs::directory_iterator entry("/proc", error);
-    const fs::directory_iterator end;
-    for (; !error && entry != end; entry.increment(error)) {
-        const auto name = entry->path().filename().string();
-        std::uint32_t pid{};
-        const auto parsed = std::from_chars(name.data(), name.data() + name.size(), pid);
-        if (parsed.ec != std::errc{} || parsed.ptr != name.data() + name.size()) {
-            continue;
-        }
-        std::error_code linkError;
-        const auto path = fs::read_symlink(entry->path() / "exe", linkError);
-        if (!linkError && path.filename() == executable && isExpectedExecutable(path) &&
-            (found == 0 || pid < found)) {
-            found = pid;
-            executablePath = path;
-        }
-    }
-    if (error) {
-        return {TargetStatus::scanUnavailable};
-    }
-#else
-    return {TargetStatus::scanUnavailable};
-#endif
     return found ? TargetObservation{TargetStatus::detected, found, executablePath} : TargetObservation{};
 }
 

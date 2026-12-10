@@ -3,13 +3,13 @@
 ArenaAntiCheat is a standalone, detection-only development tool. Build ArenaLab
 and the monitor from the repository root.
 
-```sh
+```powershell
 cmake --preset debug
 cmake --build --preset debug --target ArenaLab ArenaAntiCheat
 ```
 
-Use the `release` preset for Release. Open both applications from
-`build/Debug/bin` or `build/Release/bin`. On Windows, use the `.exe` files.
+Use the `release` preset for Release. Open both `.exe` files from
+`build/Debug/bin` or `build/Release/bin`.
 Click **Start monitoring** or press **Space**. Each check has its own On/Off
 button, status, and count. Counts are for the current monitor process.
 **Unavailable** means the monitor could not obtain usable evidence.
@@ -19,8 +19,8 @@ button, status, and count. Counts are for the current monitor process.
 | Check | Evidence and behavior |
 | --- | --- |
 | Executable integrity | Compares the observed ArenaLab file's SHA-256 against its adjacent build-generated `ArenaLab.sha256`. Debug and Release have separate manifests. Missing, unreadable, and malformed inputs are reported separately from a mismatch. |
-| Runtime integrity | Compares readable executable pages belonging to ArenaLab's main image against the first readable snapshot of that process. It reads Linux `/proc/<pid>/mem` or Windows `ReadProcessMemory` using read-only access. Comparing the same process against itself accounts for loader relocations and ASLR. Writable gameplay data and other modules are outside this check. |
-| Module integrity | Inventories file-backed executable mappings from Linux `/proc/<pid>/maps` or loaded modules from Windows Tool Help. The first inventory becomes the baseline. Later loads and unloads are logged. New paths outside the startup inventory and normal OS library roots are suspicious. Late-loading drivers or overlays outside those roots can still get flagged. |
+| Runtime integrity | Compares readable executable pages belonging to ArenaLab's main image against the first readable snapshot of that process. It reads Windows `ReadProcessMemory` using read-only access. Comparing the same process against itself accounts for loader relocations and ASLR. Writable gameplay data and other modules are outside this check. |
+| Module integrity | Inventories loaded modules using Windows Tool Help. The first inventory becomes the baseline. Later loads and unloads are logged. New paths outside the startup inventory and normal OS library roots are suspicious. Late-loading drivers or overlays outside those roots can still get flagged. |
 | Health integrity | Compares actual player health against its bounds and the game's ledger of legitimate damage and respawns. The current game has no separate healing mechanic. |
 | Ammunition integrity | Compares actual magazine and reserve values against bounds and the ledger's shot, reload transfer, and respawn updates. |
 | Anti-cheat lifecycle | ArenaLab checks the heartbeat once per second when both apps share an output directory. A heartbeat older than five seconds after monitoring was observed produces a game warning and increments a loss counter. An explicit stop is handled separately. When the monitor returns, it can report the loss if the same game is still running. |
@@ -80,7 +80,7 @@ The log counts are research signals. ArenaCheat presence alone produces no event
 
 Run the full regression suite with:
 
-```sh
+```powershell
 cmake --preset debug
 cmake --build --preset debug
 ctest --preset debug
@@ -88,32 +88,6 @@ cmake --preset release
 cmake --build --preset release
 ctest --preset release
 ```
-
-## Verification and overhead
-
-Linux Debug and Release each built and passed all five tests. A MinGW Debug
-cross-build produced the Windows monitor, game, and runtime test executable.
-Native Windows execution was not verified.
-
-Live Linux Debug and Release runs both verified code sampling, module inventory,
-health and ammo telemetry during ordinary play, a single warning for a temporary
-manifest mismatch, heartbeat loss after abrupt monitor termination, and fresh
-baselines after a game restart. No suspicious events occurred during ordinary
-play in these runs. Code, module, and gameplay anomaly classifications were
-tested with fixtures. Live code or gameplay memory tampering was not exercised.
-
-In an eight-second Linux Xvfb sample with ArenaLab open and software rendering,
-ArenaAntiCheat's CPU use and resident memory changed as follows. CPU is expressed
-as a percentage of one logical core. Both columns include the monitor's GUI.
-
-| Build | Monitoring stopped | All checks enabled |
-| --- | --- | --- |
-| Debug | 19.5% CPU, 79.8 MiB RSS | 42.5% CPU, 81.5 MiB RSS |
-| Release | 19.5% CPU, 79.6 MiB RSS | 22.0% CPU, 80.9 MiB RSS |
-
-These short samples show the incremental cost of monitoring in this setup.
-ArenaLab publishes telemetry in both measurements, so they do not isolate the
-game-side telemetry cost.
 
 ## Behavioral analysis
 
@@ -216,23 +190,3 @@ open space, and reload. Review the `category="behavior"` entries in
 `ArenaAntiCheat.log`. Count alert windows separately from below-threshold and
 insufficient-data windows. An idle window with insufficient data should not be
 included when estimating an alert rate over scored windows.
-
-### Behavioral verification and overhead
-
-At the time of behavioral verification, all six tests passed on Linux in Debug
-and Release. A MinGW Debug cross-build produced ArenaLab, ArenaAntiCheat, and the behavioral test executable.
-Native Windows execution remains unverified.
-
-In Linux Xvfb runs, both configurations recorded live shots and hits from
-ordinary scripted movement and firing. The toggles were exercised through the
-GUI. Four windows had enough evidence to score, and none was flagged. This
-small scripted baseline is not an estimate of a human-player false-positive
-rate. Only the synthetic fixtures exercised high-scoring aim traces.
-
-In paired eight-second samples with the integrity checks and software-rendered
-GUI running, the Release monitor used 18.5% of one logical core with behavioral
-analysis off and 19.5% with it on, with about 81 MiB RSS in each sample.
-Debug measurements fluctuated from 45.1% off to 42.4% on, with about 82 MiB RSS
-in both samples. The Debug CPU readings are too noisy to isolate an effect.
-ArenaLab collected telemetry in both conditions. Observed snapshots used about
-86–111 KiB on disk, and the comparison does not isolate game-side CPU overhead.

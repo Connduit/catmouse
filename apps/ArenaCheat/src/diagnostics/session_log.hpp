@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/memory_read_result.hpp"
-#include "target/arena_lab_target.hpp"
+#include "core/ProcessManager.hpp"
 
 #include <fstream>
 #include <optional>

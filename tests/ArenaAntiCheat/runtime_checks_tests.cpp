@@ -4,11 +4,7 @@
 #include <cstdlib>
 #include <iostream>
 
-#ifdef _WIN32
 #include <process.h>
-#elif defined(__linux__)
-#include <unistd.h>
-#endif
 
 namespace {
 using namespace arena;
@@ -44,15 +40,17 @@ int main(int, char** argv) {
 
     ModuleCheck modules;
     expect(modules.inspect(std::nullopt, {}).finding.state == unavailable, "Module access denied");
-    const ModuleSet trusted{"/system/lib"};
-    expect(modules.inspect(ModuleSet{"/game/ArenaLab", "/game/startup-overlay.so"}, trusted)
+    const std::filesystem::path gameImage{"C:/game/ArenaLab.exe"};
+    const std::filesystem::path overlay{"C:/game/startup-overlay.dll"};
+    const std::filesystem::path driver{"C:/Windows/System32/driver.dll"};
+    const ModuleSet trusted{"C:/Windows/System32"};
+    expect(modules.inspect(ModuleSet{gameImage, overlay}, trusted)
                .finding.state == baseline, "Initial module baseline");
-    const auto legitimate = modules.inspect(ModuleSet{"/game/ArenaLab", "/system/lib/driver.so"},
-                                            trusted);
-    expect(legitimate.finding.state == normal && legitimate.loaded.contains("/system/lib/driver.so")
-               && legitimate.unloaded.contains("/game/startup-overlay.so"),
+    const auto legitimate = modules.inspect(ModuleSet{gameImage, driver}, trusted);
+    expect(legitimate.finding.state == normal && legitimate.loaded.contains(driver)
+               && legitimate.unloaded.contains(overlay),
            "Known system roots and module transitions");
-    expect(modules.inspect(ModuleSet{"/game/ArenaLab", "/system/library/unknown.so"}, trusted)
+    expect(modules.inspect(ModuleSet{gameImage, "C:/Windows/System32-other/unknown.dll"}, trusted)
                .finding.state == suspicious, "Lookalike system root");
 
     Simulation game;
@@ -102,15 +100,9 @@ int main(int, char** argv) {
     expect(publishTelemetry(path, sample), "Replace published telemetry atomically");
     std::filesystem::remove(path);
 
-#if defined(_WIN32) || defined(__linux__)
-#ifdef _WIN32
     const auto pid = _getpid();
-#else
-    const auto pid = getpid();
-#endif
     const auto self = std::filesystem::canonical(argv[0]);
     const auto snapshot = sampleProcess(pid, self, true, true);
     expect(snapshot.modules && !snapshot.modules->empty(), "Enumerate real self modules");
     expect(snapshot.code && !snapshot.code->empty(), "Read real self code pages");
-#endif
 }
