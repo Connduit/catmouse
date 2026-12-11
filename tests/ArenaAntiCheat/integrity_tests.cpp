@@ -20,8 +20,8 @@ int main()
 {
     const auto directory = fs::path("integrity-fixture");
     fs::create_directories(directory);
-    const auto game = directory / "ArenaLab.fixture";
-    const auto manifest = directory / "ArenaLab.sha256";
+    const auto game = directory / "ArenaGame.fixture";
+    const auto manifest = directory / "ArenaGame.sha256";
     const auto status = directory / Arena::antiCheatStatusFile;
 
     std::ofstream(game, std::ios::binary).close();

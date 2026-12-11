@@ -1,7 +1,7 @@
 #pragma once
 
 #include "process/process_manager.hpp"
-#include "game/arena_lab_snapshot.hpp"
+#include "game/arena_game_snapshot.hpp"
 
 #include <fstream>
 #include <optional>

@@ -1,4 +1,4 @@
-# ArenaLab documentation
+# ArenaGame documentation
 
 The [root README](../README.md) contains the complete project guide.
 

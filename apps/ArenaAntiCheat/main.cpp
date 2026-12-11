@@ -93,18 +93,18 @@ int main()
               watch.active ? text : background);
 
         DrawRectangleRounded({24, 95, 642, 104}, 0.12f, 8, panel);
-        const char* targetStatus = "ArenaLab not detected";
+        const char* targetStatus = "ArenaGame not detected";
         if (!watch.active)
         {
-            targetStatus = "ArenaLab monitoring paused";
+            targetStatus = "ArenaGame monitoring paused";
         }
         else if (watch.target.status == Arena::TARGET_STATUS::DETECTED)
         {
-            targetStatus = TextFormat("ArenaLab running  |  PID %u", watch.target.pid);
+            targetStatus = TextFormat("ArenaGame running  |  PID %u", watch.target.pid);
         }
         else if (watch.target.status == Arena::TARGET_STATUS::SCAN_UNAVAILABLE)
         {
-            targetStatus = "ArenaLab process query unavailable";
+            targetStatus = "ArenaGame process query unavailable";
         }
         label(font, targetStatus, 39, 108, 20);
         const auto executableName = watch.target.executable.u8string();

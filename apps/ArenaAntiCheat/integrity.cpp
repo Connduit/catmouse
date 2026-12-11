@@ -119,7 +119,7 @@ std::optional<std::string> sha256File(const std::filesystem::path& file)
 
 INTEGRITY verifyExecutable(const std::filesystem::path& executable)
 {
-    std::ifstream manifest(executable.parent_path() / "ArenaLab.sha256");
+    std::ifstream manifest(executable.parent_path() / "ArenaGame.sha256");
     std::string expected;
     std::string extra;
     if (!(manifest >> expected) || expected.size() != 64 ||

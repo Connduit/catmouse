@@ -3,8 +3,8 @@ cmake_minimum_required(VERSION 3.24)
 set(usage [=[
 Usage: cmake -P build-all.cmake [-- COMPONENT ...]
 
-  debug           Debug ArenaLab, ArenaCheat, and ArenaAntiCheat
-  release         Release ArenaLab, ArenaCheat, and ArenaAntiCheat
+  debug           Debug ArenaGame, ArenaCheat, and ArenaAntiCheat
+  release         Release ArenaGame, ArenaCheat, and ArenaAntiCheat
   security-lab    Alias for arena-cheat
   arena-anticheat ArenaAntiCheat GUI only
   arena-cheat      ArenaCheat GUI only
@@ -66,9 +66,9 @@ endfunction()
 
 foreach(component IN LISTS components)
     if(component STREQUAL "debug")
-        build_component(debug debug ArenaLab ArenaCheat ArenaAntiCheat)
+        build_component(debug debug ArenaGame ArenaCheat ArenaAntiCheat)
     elseif(component STREQUAL "release")
-        build_component(release release ArenaLab ArenaCheat ArenaAntiCheat)
+        build_component(release release ArenaGame ArenaCheat ArenaAntiCheat)
     elseif(component STREQUAL "arena-anticheat")
         build_component(arena-anticheat debug ArenaAntiCheat)
     elseif(component STREQUAL "arena-cheat")

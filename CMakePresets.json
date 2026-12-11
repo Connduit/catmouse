@@ -6,11 +6,11 @@
       "name": "common",
       "hidden": true,
       "cacheVariables": {
-        "ARENALAB_OUTPUT_ROOT": "${sourceDir}/build",
-        "ARENALAB_BUILD_GAME": true,
-        "ARENALAB_BUILD_ANTICHEAT": true,
-        "ARENALAB_BUILD_SECURITY_LAB": true,
-        "ARENALAB_BUILD_ARENACHEAT": true,
+        "ARENAGAME_OUTPUT_ROOT": "${sourceDir}/build",
+        "ARENAGAME_BUILD_GAME": true,
+        "ARENAGAME_BUILD_ANTICHEAT": true,
+        "ARENAGAME_BUILD_SECURITY_LAB": true,
+        "ARENAGAME_BUILD_ARENACHEAT": true,
         "BUILD_TESTING": true
       }
     },

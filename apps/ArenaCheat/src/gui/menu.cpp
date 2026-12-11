@@ -2,7 +2,7 @@
 
 #include "features/feature_manager.hpp"
 #include "game/game.hpp"
-#include "game/arena_lab_snapshot.hpp"
+#include "game/arena_game_snapshot.hpp"
 #include "process/process_manager.hpp"
 
 namespace
@@ -118,14 +118,14 @@ void Menu::drawHeader(const TargetProcess& process, SnapshotStatus readStatus,
 {
     const bool detected = process.status == TARGET_STATUS::DETECTED;
     const bool live = freshness == OBSERVATION_FRESHNESS::VALID;
-    const char* status = "ArenaLab not detected";
+    const char* status = "ArenaGame not detected";
     if (process.status == Arena::Cheat::TARGET_STATUS::SCAN_UNAVAILABLE)
     {
-        status = "ArenaLab detection unavailable";
+        status = "ArenaGame detection unavailable";
     }
     else if (detected)
     {
-        status = TextFormat("ArenaLab running (PID %u)", process.pid);
+        status = TextFormat("ArenaGame running (PID %u)", process.pid);
     }
 
     const char* memoryStatus = "Read-only process detection";

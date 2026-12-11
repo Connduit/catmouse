@@ -45,7 +45,7 @@ int main(int, char** argv)
 
     ModuleCheck modules;
     expect(modules.inspect(std::nullopt, {}).finding.state == UNAVAILABLE, "Module access denied");
-    const std::filesystem::path gameImage{"C:/game/ArenaLab.exe"};
+    const std::filesystem::path gameImage{"C:/game/ArenaGame.exe"};
     const std::filesystem::path overlay{"C:/game/startup-overlay.dll"};
     const std::filesystem::path driver{"C:/Windows/System32/driver.dll"};
     const ModuleSet trusted{"C:/Windows/System32"};

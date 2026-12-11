@@ -35,7 +35,7 @@ inline constexpr std::size_t aimHistoryLimit = 384;
 
 inline auto aimTelemetryPath(const std::filesystem::path& directory, std::uint32_t pid)
 {
-    return directory / ("ArenaLab." + std::to_string(pid) + ".aim");
+    return directory / ("ArenaGame." + std::to_string(pid) + ".aim");
 }
 
 inline bool publishAimFrames(const std::filesystem::path& path, const std::deque<AimFrame>& frames)

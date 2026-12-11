@@ -15,7 +15,7 @@ const char* describe(Arena::INTEGRITY integrity)
     switch (integrity)
     {
     case UNCHECKED:
-        return "Awaiting ArenaLab";
+        return "Awaiting ArenaGame";
     case VERIFIED:
         return "SHA-256 matches build manifest";
     case MISMATCH:
@@ -101,11 +101,11 @@ void Watch::update(double now)
         resetTarget();
         if (target.status == Arena::TARGET_STATUS::DETECTED)
         {
-            record("process", "INFO", "ArenaLab no longer observed (PID " + std::to_string(target.pid) + ")");
+            record("process", "INFO", "ArenaGame no longer observed (PID " + std::to_string(target.pid) + ")");
         }
         if (current.status == Arena::TARGET_STATUS::DETECTED)
         {
-            record("process", "INFO", "ArenaLab detected (PID " + std::to_string(current.pid) + ")", current.executable);
+            record("process", "INFO", "ArenaGame detected (PID " + std::to_string(current.pid) + ")", current.executable);
         }
         else if (current.status == Arena::TARGET_STATUS::SCAN_UNAVAILABLE)
         {

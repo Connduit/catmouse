@@ -1,6 +1,6 @@
-# ArenaLab
+# ArenaGame
 
-ArenaLab is a Phase 1 educational FPS and a foundation for future anti-cheat research. It runs a local arena with two stationary bots and two patrol bots. Patrol routes are fixed, and bots damage the player within range and line of sight. Walls and obstacles block movement and shots. Bots are hitscan targets and can be walked through. The player and bots respawn after three seconds.
+ArenaGame is a Phase 1 educational FPS and a foundation for future anti-cheat research. It runs a local arena with two stationary bots and two patrol bots. Patrol routes are fixed, and bots damage the player within range and line of sight. Walls and obstacles block movement and shots. Bots are hitscan targets and can be walked through. The player and bots respawn after three seconds.
 
 ## Build and run
 
@@ -21,7 +21,7 @@ ctest --preset release
 ```
 
 Add `-G "Visual Studio 17 2022" -A x64` to the first configure
-of each preset if needed. Both presets build ArenaLab, ArenaCheat, and ArenaAntiCheat.
+of each preset if needed. Both presets build ArenaGame, ArenaCheat, and ArenaAntiCheat.
 
 The build helper and presets use the same layout, with `Debug` or `Release`
 as the configuration directory:
@@ -54,7 +54,7 @@ build and test again.
 To build only a target from a configured Debug preset:
 
 ```powershell
-cmake --build --preset debug --target ArenaLab
+cmake --build --preset debug --target ArenaGame
 cmake --build --preset debug --target ArenaCheat
 ```
 
@@ -68,20 +68,20 @@ cmake -P build-all.cmake -- --help
 
 | Component | Output tree | Builds |
 | --- | --- | --- |
-| `debug` | `build/Debug` | ArenaLab, ArenaCheat, and ArenaAntiCheat |
-| `release` | `build/Release` | ArenaLab, ArenaCheat, and ArenaAntiCheat |
+| `debug` | `build/Debug` | ArenaGame, ArenaCheat, and ArenaAntiCheat |
+| `release` | `build/Release` | ArenaGame, ArenaCheat, and ArenaAntiCheat |
 | `arena-cheat` | `build/Debug` | ArenaCheat GUI |
 | `security-lab` | `build/Debug` | Alias for `arena-cheat` |
 
 The helper does not build or run tests. Set `CMAKE_BUILD_PARALLEL_LEVEL` to limit its
-parallel jobs. The root configure options `ARENALAB_BUILD_GAME`,
-`ARENALAB_BUILD_SECURITY_LAB`, and `ARENALAB_BUILD_ARENACHEAT` also allow
+parallel jobs. The root configure options `ARENAGAME_BUILD_GAME`,
+`ARENAGAME_BUILD_SECURITY_LAB`, and `ARENAGAME_BUILD_ARENACHEAT` also allow
 component-only build trees.
 
 ### Headless simulation tests
 
 ```powershell
-cmake -S . -B build/headless -DCMAKE_BUILD_TYPE=Debug -DARENALAB_BUILD_GAME=OFF -DARENALAB_BUILD_SECURITY_LAB=OFF -DARENALAB_BUILD_ANTICHEAT=OFF -DBUILD_TESTING=ON
+cmake -S . -B build/headless -DCMAKE_BUILD_TYPE=Debug -DARENAGAME_BUILD_GAME=OFF -DARENAGAME_BUILD_SECURITY_LAB=OFF -DARENAGAME_BUILD_ANTICHEAT=OFF -DBUILD_TESTING=ON
 cmake --build build/headless --config Debug --parallel
 ctest --test-dir build/headless -C Debug --output-on-failure
 ```
@@ -92,12 +92,12 @@ Launch from the repository root using the paths for your build.
 
 | Application | Windows PowerShell |
 | --- | --- |
-| Debug ArenaLab | `.\build\Debug\bin\ArenaLab.exe` |
+| Debug ArenaGame | `.\build\Debug\bin\ArenaGame.exe` |
 | Debug ArenaCheat | `.\build\Debug\bin\ArenaCheat.exe` |
-| Release ArenaLab | `.\build\Release\bin\ArenaLab.exe` |
+| Release ArenaGame | `.\build\Release\bin\ArenaGame.exe` |
 | Release ArenaCheat | `.\build\Release\bin\ArenaCheat.exe` |
 
-ArenaLab runs on its own. Open ArenaCheat to monitor a running ArenaLab in the Live Game view.
+ArenaGame runs on its own. Open ArenaCheat to monitor a running ArenaGame in the Live Game view.
 
 ## Controls
 
@@ -115,7 +115,7 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 
 ## Repository layout
 
-- `apps/ArenaLab` owns the input, rendering, and game loop.
+- `apps/ArenaGame` owns the input, rendering, and game loop.
 - `apps/ArenaCheat` owns the GUI and live-game connection.
 - `libs/simulation` owns the game rules. The game and development tools compile
   the same sources into separate targets. Private access for the memory reader
@@ -139,22 +139,22 @@ The `arena_sim` library depends only on the C++ standard library and can be driv
 Run `cmake -P build-all.cmake -- debug arena-cheat` to build the game and GUI.
 Open `build/Debug/bin/ArenaCheat.exe`.
 
-ArenaCheat opens directly to the Live Game view. It recognizes ArenaLab under
+ArenaCheat opens directly to the Live Game view. It recognizes ArenaGame under
 `build/Debug`, `build/Release`, or next to ArenaCheat. When the live read
 succeeds, the GUI displays the player's health, ammunition, position, and view
 angles, as well as the bot count.
 
 The infinite health and ammunition toggles require writable access. They
-display `N/A` when access or a live snapshot is unavailable. Use ArenaLab and
+display `N/A` when access or a live snapshot is unavailable. Use ArenaGame and
 ArenaCheat from the same build configuration and source tree. Live access
 depends on OS permissions and the state layout matching between the programs.
 The GUI logs detection transitions and toggle changes to `ArenaCheat.log`.
-The Aimbot control toggles a placeholder for the local ArenaLab simulation.
+The Aimbot control toggles a placeholder for the local ArenaGame simulation.
 The placeholder has no target selection or angle calculation.
 
 ArenaCheat's entry point is in `apps/ArenaCheat/src/main.cpp`. The application
 in `core` coordinates the update and rendering loop. `ApplicationWindow` owns the
-window and font lifetime. `process` discovers and validates ArenaLab, and
+window and font lifetime. `process` discovers and validates ArenaGame, and
 `memory` handles process attachment and data acquisition. `Game` consumes
 snapshots and tracks freshness independently of acquisition status.
 `FeatureManager` runs enabled features, `Menu` draws the Live
@@ -177,7 +177,7 @@ A successful observation at least one second old is stale. The GUI hides
 stale and unavailable values and disables their controls.
 
 The automated `arena_memory_reader` test reads the test process's own state.
-It does not verify writes against a separate ArenaLab process.
+It does not verify writes against a separate ArenaGame process.
 
 ## Gameplay baseline verification
 

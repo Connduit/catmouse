@@ -13,17 +13,17 @@
 namespace
 {
 // Live-state anchor published for external readers (ArenaCheat). The anchor is
-// a global so it lives in the ArenaLab image's data segment at a stable
+// a global so it lives in the ArenaGame image's data segment at a stable
 // address while the game runs.
-volatile Arena::ArenaLabStateAnchor g_activeArenaLabState{
-    .versionField = Arena::arenaLabStateVersion,
+volatile Arena::ArenaGameStateAnchor g_activeArenaGameState{
+    .versionField = Arena::arenaGameStateVersion,
 };
 } // namespace
 
 int main()
 {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-    InitWindow(1280, 720, "ArenaLab");
+    InitWindow(1280, 720, "ArenaGame");
     if (!IsWindowReady())
     {
         return 1;
@@ -60,11 +60,11 @@ int main()
     // Publish the anchor so external tools can locate the live Simulation by
     // scanning this process's image. Cleared on shutdown so readers can tell a
     // clean exit from a missing process apart.
-    for (std::size_t i = 0; i < sizeof(Arena::arenaLabStateMagic); ++i)
+    for (std::size_t i = 0; i < sizeof(Arena::arenaGameStateMagic); ++i)
     {
-        g_activeArenaLabState.tag[i] = Arena::arenaLabStateMagic[i];
+        g_activeArenaGameState.tag[i] = Arena::arenaGameStateMagic[i];
     }
-    g_activeArenaLabState.simulationAddress =
+    g_activeArenaGameState.simulationAddress =
         reinterpret_cast<std::uintptr_t>(&simulation);
 
     double accumulator = 0;
@@ -163,7 +163,7 @@ int main()
         Arena::render(simulation, hudFont);
     }
 
-    g_activeArenaLabState.simulationAddress = 0;
+    g_activeArenaGameState.simulationAddress = 0;
 
     std::error_code telemetryError;
     std::filesystem::remove(telemetry, telemetryError);

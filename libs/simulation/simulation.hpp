@@ -53,7 +53,7 @@ public:
     }
 
 private:
-#ifdef ARENALAB_ENABLE_MEMORY_READER_ACCESS
+#ifdef ARENAGAME_ENABLE_MEMORY_READER_ACCESS
     friend class Memory;
 #endif
     bool firePlayerShot();

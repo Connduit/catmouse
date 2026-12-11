@@ -109,7 +109,7 @@ Finding checkHeartbeat(const GameplayTelemetry& sample)
     {
         return {CHECK_STATE::SUSPICIOUS, "fresh heartbeat or explicit stop",
                 std::to_string(sample.heartbeatLosses) + " loss transition(s)",
-                "ArenaLab observed an unexpected monitoring interruption"};
+                "ArenaGame observed an unexpected monitoring interruption"};
     }
     return {sample.heartbeatSeen ? CHECK_STATE::NORMAL : CHECK_STATE::UNAVAILABLE};
 }

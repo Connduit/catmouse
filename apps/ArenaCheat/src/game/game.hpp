@@ -1,6 +1,6 @@
 #pragma once
 
-#include "arena_lab_snapshot.hpp"
+#include "arena_game_snapshot.hpp"
 #include "process/process_manager.hpp"
 
 #include <cstddef>
@@ -41,9 +41,9 @@ public:
     static int maximumHealth();
     static int magazineCapacity();
     static int defaultReserve();
-    void update(std::optional<ArenaLabSnapshot> snapshot);
+    void update(std::optional<ArenaGameSnapshot> snapshot);
 
-    const std::optional<ArenaLabSnapshot>& snapshot() const
+    const std::optional<ArenaGameSnapshot>& snapshot() const
     {
         return snapshot_;
     }
@@ -62,7 +62,7 @@ private:
     std::uintptr_t anchorAddress_{};
     std::uintptr_t simulationAddress_{};
     std::uint64_t sequence_{};
-    std::optional<ArenaLabSnapshot> snapshot_;
+    std::optional<ArenaGameSnapshot> snapshot_;
 };
 
 } // namespace Arena::Cheat
@@ -72,7 +72,7 @@ namespace Arena
 
 class Simulation;
 
-// Compatibility for callers of the original ArenaLab reader interface.
+// Compatibility for callers of the original ArenaGame reader interface.
 class Memory : public Cheat::Game
 {
     friend class Cheat::Game;

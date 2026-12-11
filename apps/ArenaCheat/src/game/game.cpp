@@ -60,7 +60,7 @@ BotStatistics summarizeBots(std::span<const Bot> bots)
 }
 
 Game::Game(const std::filesystem::path& applicationDirectory)
-    : process_(applicationDirectory, L"ArenaLab.exe")
+    : process_(applicationDirectory, L"ArenaGame.exe")
 {
 }
 
@@ -116,7 +116,7 @@ void Game::clearBinding()
     snapshot_.reset();
 }
 
-void Game::update(std::optional<ArenaLabSnapshot> snapshot)
+void Game::update(std::optional<ArenaGameSnapshot> snapshot)
 {
     snapshot_ = std::move(snapshot);
 }
@@ -141,7 +141,7 @@ SnapshotResult Game::refresh()
     if (anchorAddress_ == 0)
     {
         constexpr std::size_t scanChunk = 8192;
-        constexpr std::size_t magicSize = sizeof(arenaLabStateMagic);
+        constexpr std::size_t magicSize = sizeof(arenaGameStateMagic);
         std::vector<unsigned char> buffer(scanChunk);
         for (const auto& range : process_.moduleRanges())
         {
@@ -154,17 +154,17 @@ SnapshotResult Game::refresh()
                     break;
                 for (std::size_t i = 0; i + magicSize <= chunk; ++i)
                 {
-                    if (std::memcmp(buffer.data() + i, arenaLabStateMagic, magicSize) != 0)
+                    if (std::memcmp(buffer.data() + i, arenaGameStateMagic, magicSize) != 0)
                     {
                         continue;
                     }
-                    ArenaLabStateAnchor probe{};
+                    ArenaGameStateAnchor probe{};
                     const std::uintptr_t candidate = addr + i;
                     // The signature also appears among the executable's constants.
                     // Only cache an anchor that points to readable simulation state.
                     unsigned char firstByte{};
                     if (readAt(candidate, &probe, sizeof(probe)) &&
-                        probe.versionField == arenaLabStateVersion &&
+                        probe.versionField == arenaGameStateVersion &&
                         probe.simulationAddress != 0 &&
                         readAt(probe.simulationAddress, &firstByte, sizeof(firstByte)))
                     {
@@ -186,7 +186,7 @@ SnapshotResult Game::refresh()
         return result;
     }
 
-    ArenaLabStateAnchor anchor{};
+    ArenaGameStateAnchor anchor{};
     if (!readAt(anchorAddress_, &anchor, sizeof(anchor)))
     {
         result.status = SnapshotStatus::READ_FAILED;
@@ -198,7 +198,7 @@ SnapshotResult Game::refresh()
         result.status = SnapshotStatus::SIMULATION_UNBOUND;
         return result;
     }
-    if (anchor.versionField != arenaLabStateVersion)
+    if (anchor.versionField != arenaGameStateVersion)
     {
         result.status = SnapshotStatus::READ_FAILED;
         return result;
@@ -234,7 +234,7 @@ SnapshotResult Game::refresh()
     }
 
     const auto observedAt = SnapshotMetadata::Clock::now();
-    result.snapshot = ArenaLabSnapshot{
+    result.snapshot = ArenaGameSnapshot{
         .player = {player.life.health, player.life.alive(), player.life.respawnTime,
                    player.position, player.velocity, player.yaw, player.pitch,
                    player.roll, hitIndicator},

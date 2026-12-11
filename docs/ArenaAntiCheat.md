@@ -1,11 +1,11 @@
 # ArenaAntiCheat v0.2
 
-ArenaAntiCheat is a standalone, detection-only development tool. Build ArenaLab
+ArenaAntiCheat is a standalone, detection-only development tool. Build ArenaGame
 and the monitor from the repository root.
 
 ```powershell
 cmake --preset debug
-cmake --build --preset debug --target ArenaLab ArenaAntiCheat
+cmake --build --preset debug --target ArenaGame ArenaAntiCheat
 ```
 
 Use the `release` preset for Release. Open both `.exe` files from
@@ -18,12 +18,12 @@ button, status, and count. Counts are for the current monitor process.
 
 | Check | Evidence and behavior |
 | --- | --- |
-| Executable integrity | Compares the observed ArenaLab file's SHA-256 against its adjacent build-generated `ArenaLab.sha256`. Debug and Release have separate manifests. Missing, unreadable, and malformed inputs are reported separately from a mismatch. |
-| Runtime integrity | Compares readable executable pages belonging to ArenaLab's main image against the first readable snapshot of that process. It reads Windows `ReadProcessMemory` using read-only access. Comparing the same process against itself accounts for loader relocations and ASLR. Writable gameplay data and other modules are outside this check. |
+| Executable integrity | Compares the observed ArenaGame file's SHA-256 against its adjacent build-generated `ArenaGame.sha256`. Debug and Release have separate manifests. Missing, unreadable, and malformed inputs are reported separately from a mismatch. |
+| Runtime integrity | Compares readable executable pages belonging to ArenaGame's main image against the first readable snapshot of that process. It reads Windows `ReadProcessMemory` using read-only access. Comparing the same process against itself accounts for loader relocations and ASLR. Writable gameplay data and other modules are outside this check. |
 | Module integrity | Inventories loaded modules using Windows Tool Help. The first inventory becomes the baseline. Later loads and unloads are logged. New paths outside the startup inventory and normal OS library roots are suspicious. Late-loading drivers or overlays outside those roots can still get flagged. |
 | Health integrity | Compares actual player health against its bounds and the game's ledger of legitimate damage and respawns. The current game has no separate healing mechanic. |
 | Ammunition integrity | Compares actual magazine and reserve values against bounds and the ledger's shot, reload transfer, and respawn updates. |
-| Anti-cheat lifecycle | ArenaLab checks the heartbeat once per second when both apps share an output directory. A heartbeat older than five seconds after monitoring was observed produces a game warning and increments a loss counter. An explicit stop is handled separately. When the monitor returns, it can report the loss if the same game is still running. |
+| Anti-cheat lifecycle | ArenaGame checks the heartbeat once per second when both apps share an output directory. A heartbeat older than five seconds after monitoring was observed produces a game warning and increments a loss counter. An explicit stop is handled separately. When the monitor returns, it can report the loss if the same game is still running. |
 
 The monitor uses the PID and executable path to track the target and samples
 about once a second. A game restart creates new runtime and module baselines.
@@ -37,7 +37,7 @@ The log counts are research signals. ArenaCheat presence alone produces no event
 
 ## Trust and coverage
 
-- ArenaLab publishes snapshots of its actual state about four times per second
+- ArenaGame publishes snapshots of its actual state about four times per second
   to a PID-specific file beside the executable. ArenaAntiCheat only reads that
   file. Stale, missing, and invalid telemetry is unavailable.
 - The manifest, telemetry, and heartbeat are unauthenticated local files. The
@@ -63,8 +63,8 @@ The log counts are research signals. ArenaCheat presence alone produces no event
   executable event. Restore the manifest to observe recovery.
 - **Lifecycle interruption.** Start both apps from the same directory and
   confirm lifecycle checks pass. End ArenaAntiCheat abruptly, without pressing
-  Stop. After the timeout, inspect ArenaLab's output for the heartbeat warning.
-  Restart ArenaAntiCheat while ArenaLab stays open. Expect a lifecycle event.
+  Stop. After the timeout, inspect ArenaGame's output for the heartbeat warning.
+  Restart ArenaAntiCheat while ArenaGame stays open. Expect a lifecycle event.
   An ordinary Stop should produce no heartbeat-loss event.
 - **Runtime, module, health, and ammunition anomalies.** Build the tests and
   run `ctest --preset debug -R arena_anticheat_runtime --output-on-failure`.
@@ -75,7 +75,7 @@ The log counts are research signals. ArenaCheat presence alone produces no event
   the game rules. It does not alter another process.
 - **Live baseline.** Start both apps, wait for checks to pass, then move into
   bot range, fire, reload, and let the player respawn. Observe the HUD and
-  confirm no gameplay alerts. Close and relaunch ArenaLab to check a new PID
+  confirm no gameplay alerts. Close and relaunch ArenaGame to check a new PID
   and fresh baselines.
 
 Run the full regression suite with:
@@ -91,7 +91,7 @@ ctest --preset release
 
 ## Behavioral analysis
 
-Start ArenaLab and ArenaAntiCheat as above. In ArenaAntiCheat, start monitoring
+Start ArenaGame and ArenaAntiCheat as above. In ArenaAntiCheat, start monitoring
 and open **Show behavioral analysis**. Its own switch controls analysis
 independently of the integrity checks. The panel shows the session sample count,
 statistics from the most recent completed window, the research score, and recent
@@ -103,7 +103,7 @@ when switching back to integrity monitoring.
 
 ### Live telemetry
 
-ArenaLab publishes a bounded, versioned `ArenaLab.<pid>.aim` snapshot about four
+ArenaGame publishes a bounded, versioned `ArenaGame.<pid>.aim` snapshot about four
 times a second. Each entry corresponds to a rendered frame and supplies a
 monotonic game-clock timestamp, frame duration, player position and eye height,
 yaw, pitch, and roll, raylib mouse deltas, bot centers and line of sight from the

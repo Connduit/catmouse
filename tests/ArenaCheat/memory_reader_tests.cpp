@@ -29,8 +29,8 @@ using namespace Arena;
 // The reader scans the target executable module for the anchor. For the test we
 // declare the anchor as a global in this test binary and scan the current
 // process so the cross-process read path is exercised against itself.
-volatile ArenaLabStateAnchor g_testAnchor{
-    .versionField = arenaLabStateVersion,
+volatile ArenaGameStateAnchor g_testAnchor{
+    .versionField = arenaGameStateVersion,
 };
 
 std::filesystem::path currentExecutable()
@@ -49,7 +49,7 @@ std::uint32_t currentPid()
 
 int main()
 {
-    const ArenaLabSnapshot empty;
+    const ArenaGameSnapshot empty;
     check(empty.player.health == 0 && empty.weapon.rounds == 0 && empty.bots.total == 0 &&
               empty.metadata.freshnessAt(SnapshotMetadata::Clock::now()) == OBSERVATION_FRESHNESS::UNAVAILABLE,
           "Default snapshot is unavailable");
@@ -61,9 +61,9 @@ int main()
           "Game must start without a current observation");
 
     Simulation simulation;
-    for (std::size_t i = 0; i < sizeof(arenaLabStateMagic); ++i)
+    for (std::size_t i = 0; i < sizeof(arenaGameStateMagic); ++i)
     {
-        g_testAnchor.tag[i] = arenaLabStateMagic[i];
+        g_testAnchor.tag[i] = arenaGameStateMagic[i];
     }
     g_testAnchor.simulationAddress = reinterpret_cast<std::uintptr_t>(&simulation);
 

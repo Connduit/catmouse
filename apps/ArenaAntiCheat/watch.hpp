@@ -1,6 +1,6 @@
 #pragma once
 
-#include "arena_lab_monitor.hpp"
+#include "arena_game_monitor.hpp"
 #include "behavior.hpp"
 #include "integrity.hpp"
 #include "runtime_checks.hpp"
@@ -90,7 +90,7 @@ private:
     void publish(const char* state);
 
     std::ofstream log_;
-    Arena::ArenaLabMonitor monitor_;
+    Arena::ArenaGameMonitor monitor_;
     std::filesystem::path statusPath_;
     Arena::BehaviorConfig behaviorConfig_;
     Arena::BehaviorAnalyzer behavior_;

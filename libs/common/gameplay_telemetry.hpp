@@ -20,7 +20,7 @@ struct GameplayTelemetry
 
 inline auto telemetryPath(const std::filesystem::path& directory, std::uint32_t pid)
 {
-    return directory / ("ArenaLab." + std::to_string(pid) + ".telemetry");
+    return directory / ("ArenaGame." + std::to_string(pid) + ".telemetry");
 }
 
 inline bool freshTelemetry(long long timestamp, long long now)

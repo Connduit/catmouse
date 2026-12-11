@@ -60,7 +60,7 @@ struct SnapshotMetadata
     }
 };
 
-struct ArenaLabSnapshot
+struct ArenaGameSnapshot
 {
     PlayerSnapshot player;
     WeaponSnapshot weapon;
@@ -80,7 +80,7 @@ enum class SnapshotStatus
 struct SnapshotResult
 {
     SnapshotStatus status{SnapshotStatus::NOT_ATTACHED};
-    std::optional<ArenaLabSnapshot> snapshot;
+    std::optional<ArenaGameSnapshot> snapshot;
 };
 
 } // namespace Arena
