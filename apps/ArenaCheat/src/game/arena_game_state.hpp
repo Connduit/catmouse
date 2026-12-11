@@ -39,6 +39,7 @@ struct BotStatistics
 {
     int alive{};
     int total{};
+    // TODO: Populate only from an offline replay or synthetic preview.
     std::vector<BotState> states;
 };
 

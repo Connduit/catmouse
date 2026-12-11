@@ -43,9 +43,14 @@ public:
     static int defaultReserve();
     void update(std::optional<ArenaGameSnapshot> snapshot);
 
-    const std::optional<ArenaGameSnapshot>& snapshot() const
+    const std::optional<ArenaGameState>& state() const
     {
         return snapshot_;
+    }
+
+    const std::optional<ArenaGameSnapshot>& snapshot() const
+    {
+        return state();
     }
 
     OBSERVATION_FRESHNESS freshnessAt(
