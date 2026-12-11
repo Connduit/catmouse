@@ -18,7 +18,7 @@ namespace Arena::Cheat
 ApplicationWindow::ApplicationWindow()
 {
     SetConfigFlags(FLAG_WINDOW_ALWAYS_RUN);
-    InitWindow(478, 458, "ArenaCheat");
+    InitWindow(478, 620, "ArenaCheat");
     if (!IsWindowReady())
     {
         return;
