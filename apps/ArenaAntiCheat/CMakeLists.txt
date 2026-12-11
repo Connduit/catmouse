@@ -1,4 +1,4 @@
-add_library(arena_integrity STATIC integrity.cpp behavior.cpp process_snapshot.cpp runtime_checks.cpp)
+add_library(arena_integrity STATIC integrity.cpp behavior.cpp process_snapshot.cpp runtime_checks.cpp scoring.cpp)
 target_include_directories(arena_integrity PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(arena_integrity PUBLIC cxx_std_20)
 target_link_libraries(arena_integrity PUBLIC arena_common)

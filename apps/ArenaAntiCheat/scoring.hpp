@@ -37,10 +37,8 @@ public:
 
 private:
     unsigned score_{};
-    unsigned confidence_{};
     unsigned suspiciousWindows_{};
     unsigned integrityFailures_{};
-    unsigned evidenceKinds_{};
     std::vector<EVIDENCE_KIND> kinds_;
     std::vector<std::string> reasons_;
 };
