@@ -1,6 +1,6 @@
 #pragma once
 
-#include "simulation.hpp"
+#include "arena_world.hpp"
 
 #include <raylib.h>
 

@@ -1,7 +1,7 @@
 #include "game/game.hpp"
 #include "introspect.hpp"
 #include "memory/memory.hpp"
-#include "simulation.hpp"
+#include "arena_world.hpp"
 
 #include <algorithm>
 #include <cmath>

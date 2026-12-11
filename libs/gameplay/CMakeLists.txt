@@ -1,4 +1,4 @@
-set(simulation_sources entity.cpp player.cpp simulation.cpp weapon.cpp)
+set(simulation_sources entity.cpp player.cpp arena_world.cpp weapon.cpp)
 
 add_library(arena_sim ${simulation_sources})
 target_include_directories(arena_sim PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

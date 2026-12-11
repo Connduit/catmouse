@@ -117,7 +117,7 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 
 - `apps/ArenaGame` owns the input, rendering, and game loop.
 - `apps/ArenaCheat` owns the GUI and live-game connection.
-- `libs/simulation` owns the game rules. The game and development tools compile
+- `libs/gameplay` owns the game rules. The game and development tools compile
   the same sources into separate targets. Private access for the memory reader
   is enabled only on the development variant.
 - `libs/common` contains the geometry and vector types shared by the simulation
@@ -127,10 +127,10 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 
 ## Implementation
 
-- `simulation.*` owns arena geometry, actors, weapon state, and hit resolution. The library advances at a fixed 120 Hz and takes a plain `Command` per tick.
+- `arena_world.*` owns arena geometry, actors, weapon state, and hit resolution. The library advances at a fixed 120 Hz and takes a plain `Command` per tick.
 - `player.*` handles aim, movement, gravity, and axis-separated collision against arena boxes.
 - `weapon.*` handles shot timing, ammunition, and reloads. `entity.*` handles bot patrols, health, and respawn timers.
-- `input.*` buffers raylib input between simulation ticks. `render.*` reads simulation state to draw the arena, camera view, and HUD. `main.cpp` drives both loops.
+- `input.*` buffers raylib input between simulation ticks. `render.*` reads simulation state to draw the arena, camera view, and HUD. `match.cpp` runs the game loop and publishes telemetry. `config.cpp` initializes the window and HUD font.
 
 The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later.
 

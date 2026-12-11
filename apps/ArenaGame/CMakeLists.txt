@@ -1,4 +1,4 @@
-add_executable(ArenaGame main.cpp input.cpp render.cpp)
+add_executable(ArenaGame main.cpp config.cpp input.cpp match.cpp render.cpp)
 arena_stage_runtime(ArenaGame)
 target_link_libraries(ArenaGame PRIVATE arena_sim raylib)
 add_dependencies(ArenaGame arena_assets)

@@ -34,7 +34,7 @@ if(ARENAGAME_BUILD_ANTICHEAT OR ARENAGAME_BUILD_GAME OR (ARENAGAME_BUILD_SECURIT
 endif()
 
 add_subdirectory(libs/common)
-add_subdirectory(libs/simulation)
+add_subdirectory(libs/gameplay)
 if(ARENAGAME_BUILD_GAME)
     add_subdirectory(apps/ArenaGame)
 endif()
