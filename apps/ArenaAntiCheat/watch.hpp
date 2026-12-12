@@ -4,6 +4,7 @@
 #include "behavior.hpp"
 #include "integrity.hpp"
 #include "runtime_checks.hpp"
+#include "scoring.hpp"
 
 #include <array>
 #include <deque>
@@ -78,6 +79,10 @@ public:
     unsigned behavioralEvents{};
     Arena::BehaviorSummary behaviorSummary;
     std::deque<Event> recentBehavior;
+    ScoreSnapshot score() const
+    {
+        return scorer_.current();
+    }
 
 private:
     void resetBehavior();
@@ -100,6 +105,8 @@ private:
     Arena::ModuleSet trustedRoots_{Arena::systemModuleRoots()};
     double nextPoll_{};
     bool heartbeatFailed_{};
+    std::optional<long long> lastTelemetryTimestamp_;
+    EvidenceScorer scorer_;
 };
 
 } // namespace Arena::anticheat

@@ -115,6 +115,9 @@ int main()
         EndScissorMode();
         label(font, TextFormat("Duration %ds  |  Suspicious events %d", static_cast<int>(watch.active ? now - watch.started : 0), watch.violations),
               39, 171, 18, muted);
+        const auto score = watch.score();
+        label(font, TextFormat("Evidence score %u/100 | Confidence %u%%", score.score, score.confidence),
+              39, 187, 15, score.score >= 60 ? ORANGE : muted)
 
         if (behaviorTab)
         {

@@ -1,6 +1,7 @@
 #include "watch.hpp"
 
 #include "anti_cheat_status.hpp"
+#include "telemetry_file.hpp"
 
 #include <iomanip>
 #include <iostream>
@@ -8,6 +9,32 @@
 
 namespace Arena::anticheat
 {
+namespace
+{
+
+EVIDENCE_KIND evidenceKind(CATEGORY category)
+{
+    switch (category)
+    {
+    case EXECUTABLE:
+        return EVIDENCE_KIND::EXECUTABLE;
+    case RUNTIME:
+        return EVIDENCE_KIND::RUNTIME;
+    case MODULES:
+        return EVIDENCE_KIND::MODULE;
+    case HEALTH:
+        return EVIDENCE_KIND::HEALTH;
+    case AMMUNITION:
+        return EVIDENCE_KIND::AMMUNITION;
+    case LIFECYCLE:
+        return EVIDENCE_KIND::TELEMETRY;
+    case CATEGORY_COUNT:
+        break;
+    }
+    return EVIDENCE_KIND::TELEMETRY;
+}
+
+} // namespace
 
 const char* describe(Arena::INTEGRITY integrity)
 {
@@ -169,6 +196,11 @@ void Watch::update(double now)
         report(LIFECYCLE, sample && !heartbeatFailed_ && statusPath_.parent_path() == target.executable.parent_path()
                               ? Arena::checkHeartbeat(*sample)
                               : Arena::Finding{});
+        if (sample)
+        {
+            report(LIFECYCLE, Arena::checkTelemtryContinuity(*sample, lastTelemetryTimestamp_));
+            lastTelemetryTimestamp_ = sample->timestamp;
+        }
     }
 }
 
@@ -240,6 +272,17 @@ void Watch::updateBehavior()
         behavior_.disconnect();
         return;
     }
+    if (frames->empty())
+    {
+        // An empty snapshot is not currently published by ArenaGame, but
+        // treating it as unavailable keeps this reader safe if that contract
+        // changes or a truncated file is observed.
+        behaviorAvailable = false;
+        completedBehaviorWindow_ = false;
+        behaviorSummary = {};
+        behavior_.disconnect();
+        return;
+    }
     if (!behaviorAvailable)
     {
         record("behavior", "INFO", "Aim telemetry available");
@@ -267,6 +310,19 @@ void Watch::updateBehavior()
             ++behavioralEvents;
             ++violations;
         }
+        const std::string title = suspicious
+                                       ? "Suspicious aim window"
+                                       : result->status == Arena::BEHAVIOR_STATUS::NORMAL
+                                             ? "Aim window below threshold"
+                                             : "Aim window had insufficient data";
+        if (suspicious)
+        {
+            scorer_.observeBehaviorWindow(true, title);
+        }
+        else if (result->status == Arena::BEHAVIOR_STATUS::NORMAL)
+        {
+            scorer_.observeBehaviorWindow(false, title);
+        }
         const auto& stats = result->stats;
         std::ostringstream details;
         details << "samples=" << stats.samples << " shots=" << stats.shots
@@ -277,8 +333,6 @@ void Watch::updateBehavior()
         {
             details << "; " << observation;
         }
-        const std::string title = suspicious ? "Suspicious aim window" : result->status == Arena::BEHAVIOR_STATUS::NORMAL ? "Aim window below threshold"
-                                                                                                                         : "Aim window had insufficient data";
         recentBehavior.push_front({title + " | " + std::to_string(result->score) +
                                        " points, " + std::to_string(stats.hits) + "/" +
                                        std::to_string(stats.shots) + " hits",
@@ -303,6 +357,8 @@ void Watch::resetTarget()
     integrity = Arena::INTEGRITY::UNCHECKED;
     runtime_ = {};
     modules_ = {};
+    lastTelemetryTimestamp_.reset();
+    scorer_.reset();
     for (auto& check : checks)
     {
         check.state = Arena::CHECK_STATE::UNAVAILABLE;
@@ -341,6 +397,7 @@ void Watch::report(CATEGORY category, const Arena::Finding& finding)
     check.lastFinding = key;
     ++check.count;
     ++violations;
+    scorer_.observe(evidenceKind(category), finding.reason);
     record(names[category], "SUSPICIOUS", finding.reason, target.executable,
            finding.expected, finding.observed);
 }
@@ -358,7 +415,7 @@ void Watch::record(const char* category, const char* severity, std::string messa
     }
     if (!executable.empty())
     {
-        log_ << " executable=" << executable;
+        log_ << " executable=" << std::quoted(executable.string());
     }
     log_ << std::endl;
     events.push_front({std::string(category) + " | " + message, std::string_view(severity) != "INFO"});
@@ -372,15 +429,10 @@ void Watch::publish(const char* state)
 {
     auto temporary = statusPath_;
     temporary += ".tmp";
-    std::error_code error;
     std::ofstream output(temporary, std::ios::trunc);
     output << "arena-status-v1 " << state << ' ' << Arena::unixMilliseconds() << '\n';
     output.close();
-    if (output)
-    {
-        std::filesystem::rename(temporary, statusPath_, error);
-    }
-    const bool failed = !output || static_cast<bool>(error);
+    const bool failed = !output || !Arena::replaceTelemetryFile(temporary, statusPath_);
     if (failed != heartbeatFailed_)
     {
         record("lifecycle", failed ? "WARN" : "INFO",
