@@ -7,6 +7,20 @@ namespace Arena
 namespace
 {
 
+struct TargetAngles
+{
+    double yaw{}, pitch{};
+    double error{};
+};
+
+struct Setting
+{
+    const char* name;
+    double BehaviorConfig::* value;
+    double low;
+    double high;
+};
+
 constexpr double degrees = 180.0 / std::numbers::pi;
 constexpr double fullTurn = 2 * std::numbers::pi;
 
@@ -14,8 +28,6 @@ double yawDelta(double delta)
 {
     return std::remainder(delta, fullTurn);
 }
-
-using behavior_detail::TargetAngles;
 
 std::optional<TargetAngles> anglesTo(const AimFrame& frame, const AimTarget& target)
 {
@@ -33,7 +45,6 @@ std::optional<TargetAngles> anglesTo(const AimFrame& frame, const AimTarget& tar
 
 std::optional<BehaviorConfig> loadBehaviorConfig(const std::filesystem::path& path)
 {
-    using behavior_detail::Setting;
     constexpr Setting settings[]{
         {"windowSeconds", &BehaviorConfig::windowSeconds, 2, 120},
         {"minSamples", &BehaviorConfig::minSamples, 10, 10000},
