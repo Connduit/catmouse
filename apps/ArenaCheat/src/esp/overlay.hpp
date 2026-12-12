@@ -1,17 +1,47 @@
 #pragma once
 
 #include "game/arena_game_state.hpp"
+#include "process/process_manager.hpp"
+
+#include <memory>
+#include <optional>
+#include <vector>
 
 namespace Arena::Cheat
 {
-struct TargetProcess;
 
 class EspOverlay
 {
-public:
-    // Placeholder. No rendering or game-state access.
-    void update(const TargetProcess&, const std::optional<ArenaGameState>&, bool, bool) const noexcept
+  public:
+    struct Box
     {
-    }
+        int left{};
+        int top{};
+        int right{};
+        int bottom{};
+    };
+
+    EspOverlay();
+    ~EspOverlay();
+
+    EspOverlay(const EspOverlay&) = delete;
+    EspOverlay& operator=(const EspOverlay&) = delete;
+
+    void update(const TargetProcess&, const std::optional<ArenaGameState>& state, bool enabled,
+                bool showSnaplines);
+
+private:
+    static LRESULT CALLBACK windowProcedure(HWND window, UINT message, WPARAM wParam, 
+                                            LPARAM lParam);
+    void draw(HDC deviceContext) const;
+    void hide();
+
+    HWND window_{};
+    ATOM windowClass_{};
+    std::vector<Box> boxes_;
+    bool showSnaplines_{};
+    int width_{};
+    int height_{};
 };
-}
+
+} // namespace Arena::Cheat
