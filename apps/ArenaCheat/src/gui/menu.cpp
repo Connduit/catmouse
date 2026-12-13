@@ -254,15 +254,26 @@ void Menu::drawSettings() const
 {
     ClearBackground(background);
     label(font_, "ArenaCheat settings", 24, 24, 30);
-    label(font_, "State signature settings", 25, 82, 17, muted);
+    label(font_, "State signature", 25, 82, 17, muted);
     DrawRectangleRounded(signatureField, 0.12f, 8, panel);
     label(font_, signatureInput_.c_str(), 38, 128, 16,
           editingSignature_ ? text : muted);
     label(font_, "RIP-relative displacement offset", 25, 177, 17, muted);
     DrawRectangleRounded(offsetField, 0.12f, 8, panel);
     label(font_, offsetInput_.c_str(), 38, 223, 18,
-          editingSignature_ ? text : muted);
-
+          !editingSignature_ && !editingSpeed_ ? text : muted);
+    label(font_, "Speed multiplier", speedField.x, speedField.y - 14, 17, muted);
+    DrawRectangleRounded(speedField, 0.12f, 8, panel);
+    label(font_, speedInput_.c_str(), speedField.x + 13, speedField.y + 16, 18,
+          editingSpeed_ ? text : muted);
+    button(font_, espToggle, espEnabled_ ? "ESP On" : "ESP Off", true, espEnabled_);
+    button(font_, snaplineToggle, snaplinesEnabled_ ? "Lines On" : "Lines Off", true,
+           snaplinesEnabled_);
+    button(font_, saveButton, "Save", true, false);
+    button(font_, resetButton, "Reset", true, false);
+    button(font_, closeButton, "Close", true, false);
+    label(font_, settingsMessage_.c_str(), 25, 396, 16, accent);
+    label(font_, "Press Escape or click Close to leave settings", 25, 420, 16, muted);
 }
 
 void Menu::drawSettingsButton() const
