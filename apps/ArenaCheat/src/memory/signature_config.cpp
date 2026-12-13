@@ -1,11 +1,6 @@
 #include "signature_config.hpp"
 
-#include <charconv>
-#include <cmath>
 #include <fstream>
-#include <iomanip>
-#include <limits>
-#include <locale>
 #include <sstream>
 #include <utility>
 
@@ -13,17 +8,6 @@ namespace Arena::Cheat
 {
 namespace
 {
-
-template <typename Number>
-bool parseNumber(std::string_view value, Number& number)
-{
-    if (value.empty())
-        return false;
-
-    const auto end = value.data() + value.size();
-    const auto result = std::from_chars(value.data(), end, number);
-    return result.ec == std::errc{} && result.ptr == end;
-}
 
 bool parseByte(std::string_view token, std::uint8_t& value)
 {
@@ -47,15 +31,88 @@ bool parseByte(std::string_view token, std::uint8_t& value)
     }
 }
 
-bool parseFlag(std::string_view value, bool& flag)
+} // namespace
+
+SignatureConfig SignatureConfig::load(const std::filesystem::path& path)
 {
-    if (value != "0" && value != "1")
-        return false;
-    flag = value == "1";
-    return true;
+    SignatureConfig config;
+    std::ifstream file(path);
+    if (!file)
+    {
+        config.parsePattern(config.pattern);
+        return config;
+    }
+
+    std::string line;
+    while (std::getline(file, line))
+    {
+        const auto separator = line.find('=');
+        if (separator == std::string::npos)
+        {
+            continue;
+        }
+        const auto key = line.substr(0, separator);
+        const auto value = line.substr(separator + 1);
+        if (key == "signature")
+        {
+            config.pattern = value;
+        }
+        else if (key == "displacement_offset")
+        {
+            try
+            {
+                config.displacementOffset = std::stoul(value);
+            }
+            catch(...)
+            {
+            }
+        }
+        else if (key == "esp_enabled")
+        {
+            config.espEnabled = value == "1" || value == "true";
+        }
+        else if (key == "snaplines")
+        {
+            config.snaplines = value == "1" || value == "true";
+        }
+        else if (key == "speed_multiplier")
+        {
+            try
+            {
+                config.speedMultiplier = std::stof(value);
+            }
+            catch(...)
+            {
+            }
+        }
+    }
+
+    if (!config.parsePattern(config.pattern))
+    {
+        config = SignatureConfig{};
+        config.parsePattern(config.pattern);
+    }
+    if (!(config.speedMultiplier > 0.0f) || config.speedMultiplier > 100.0f)
+    {
+        config.speedMultiplier = 2.0f;
+    }
+    return config;
 }
 
-} // namespace
+bool SignatureConfig::save(const std::filesystem::path& path) const
+{
+    std::ofstream file(path);
+    if (!file)
+    {
+        return false;
+    }
+    file << "signature=" << pattern << '\n';
+    file << "displacementOffset=" << displacementOffset << '\n';
+    file << "esp_enabled=" << (espEnabled ? "1" : "0") << '\n';
+    file << "snaplines=" << (snaplines ? "1" : "0") << '\n';
+    file << "speedMultiplier=" << speedMultiplier << '\n';
+    return static_cast<bool>(file);
+}
 
 bool SignatureConfig::parsePattern(std::string_view value)
 {
@@ -66,91 +123,31 @@ bool SignatureConfig::parsePattern(std::string_view value)
     std::string token;
     while (input >> token)
     {
-        unsigned int byte{};
-        const bool wildcard = token == "?" || token == "??";
-        if (!wildcard)
+        if (token == "??")
         {
-            const auto end = token.data() + token.size();
-            const auto result = std::from_chars(token.data(), end, byte, 16);
-            if (token.size() != 2 || result.ec != std::errc{} || result.ptr != end)
-                return false;
+            parsedBytes.push_back(0);
+            parsedMask.push_back('?');
+            continue;
         }
 
-        if (!normalized.empty())
-            normalized += ' ';
-        normalized += token;
-        parsedBytes.push_back(static_cast<std::uint8_t>(byte));
-        parsedMask += wildcard ? '?' : 'x';
+        std::uint8_t byte{};
+        if (!parseByte(token, byte))
+        {
+            return false;
+        }
+        parsedBytes.push_back(byte);
+        parsedMask.push_back('x');
     }
 
     if (parsedBytes.empty())
+    {
         return false;
+    }
 
-    pattern = std::move(normalized);
+    pattern = std::string(value);
     bytes = std::move(parsedBytes);
     mask = std::move(parsedMask);
     return true;
-}
-
-SignatureConfig SignatureConfig::load(const std::filesystem::path& path)
-{
-    SignatureConfig defaults;
-    defaults.parsePattern(defaults.pattern);
-    SignatureConfig config = defaults;
-    std::ifstream input(path);
-    std::string line;
-    while (std::getline(input, line))
-    {
-        if (!line.empty() && line.back() == '\r')
-            line.pop_back();
-        if (line.empty())
-            continue;
-
-        const auto separator = line.find('=');
-        if (separator == std::string::npos)
-            return defaults;
-
-        const std::string_view entry = line;
-        const auto key = entry.substr(0, separator);
-        const auto value = entry.substr(separator + 1);
-        bool parsed = true;
-        if (key == "pattern")
-            parsed = config.parsePattern(value);
-        else if (key == "displacementOffset")
-            parsed = parseNumber(value, config.displacementOffset);
-        else if (key == "espEnabled")
-            parsed = parseFlag(value, config.espEnabled);
-        else if (key == "snaplines")
-            parsed = parseFlag(value, config.snaplines);
-        else if (key == "speedMultiplier")
-            parsed = parseNumber(value, config.speedMultiplier) &&
-                     std::isfinite(config.speedMultiplier);
-
-        if (!parsed)
-            return defaults;
-    }
-
-    if (!input.eof() || input.bad() || !config.valid())
-        return defaults;
-    return config;
-}
-
-bool SignatureConfig::save(const std::filesystem::path& path) const
-{
-    SignatureConfig config = *this;
-    if (!config.parsePattern(pattern) || !config.valid() || !std::isfinite(speedMultiplier))
-        return false;
-
-    std::ofstream output(path);
-    output.imbue(std::locale::classic());
-    output << "pattern=" << config.pattern << '\n'
-           << "displacementOffset=" << displacementOffset << '\n'
-           << "espEnabled=" << espEnabled << '\n'
-           << "snaplines=" << snaplines << '\n'
-           << "speedMultiplier=" << std::setprecision(std::numeric_limits<float>::max_digits10)
-           << speedMultiplier << '\n';
-    output.close();
-    return static_cast<bool>(output);
 }
 
 } // namespace Arena::Cheat

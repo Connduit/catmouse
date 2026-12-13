@@ -26,7 +26,7 @@ struct SignatureConfig
     bool parsePattern(std::string_view value);
     bool valid() const
     {
-        return bytes.size() >= sizeof(std::int32_t) && bytes.size() == mask.size() &&
+        return !bytes.empty() && bytes.size() == mask.size() &&
                displacementOffset <= bytes.size() - sizeof(std::int32_t);
     }
 };
