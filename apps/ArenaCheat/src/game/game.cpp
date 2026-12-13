@@ -273,7 +273,7 @@ bool Game::writePlayerVelocity(Vec3 velocity) const
 {
     static const auto offset = arenaGameOffsets().player + 
                                offsetof(ArenaGamePlayerMemory, velocity);
-    const ArenaGameVec3Memory remoteVelocity{velocity.x velocity.y, velocity.z};
+    const ArenaGameVec3Memory remoteVelocity{velocity.x, velocity.y, velocity.z};
     return writeField(offset, &remoteVelocity, sizeof(remoteVelocity));
 }
 
