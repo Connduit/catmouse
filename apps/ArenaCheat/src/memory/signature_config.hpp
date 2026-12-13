@@ -1,7 +1,11 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
+#include <filesystem>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace Arena::Cheat
 {
@@ -22,7 +26,7 @@ struct SignatureConfig
     bool parsePattern(std::string_view value);
     bool valid() const
     {
-        return !bytes.empty() && bytes.size() == mask.size() &&
+        return bytes.size() >= sizeof(std::int32_t) && bytes.size() == mask.size() &&
                displacementOffset <= bytes.size() - sizeof(std::int32_t);
     }
 };
