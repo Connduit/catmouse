@@ -77,7 +77,7 @@ const char* describe(Arena::ObservationStatus status)
 } // namespace
 
 // Store the font and borrow the game and feature manager from the application.
-Menu::Menu(Font font, Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features)
+Menu::Menu(Font font, const Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features)
     : font_(font), game_(game), features_(features),
       signatureInput_(game.signaturePattern()),
       offsetInput_(std::to_string(game.signatureDisplacementOffset())),
@@ -90,11 +90,28 @@ Menu::Menu(Font font, Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& fe
 // Map a left click inside a toggle button to the corresponding feature.
 void Menu::update(bool canWrite)
 {
-    if (!canWrite || !IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+    if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     {
         return;
     }
     const Vector2 mouse = GetMousePosition();
+    if (settings_)
+    {
+        if (CheckCollisionPointRec(mouse, closeButton))
+        {
+            settings_ = false;
+        }
+        return;
+    }
+    if (CheckCollisionPointRec(mouse, settingsButton))
+    {
+        settings_ = true;
+        return;
+    }
+    if (!canWrite)
+    {
+        return;
+    }
     if (CheckCollisionPointRec(mouse, healthButton))
     {
         features_.toggle(FEATURE_ID::INFINITE_HEALTH);
@@ -118,6 +135,12 @@ void Menu::draw(const TargetProcess& process, ObservationStatus readStatus,
                 OBSERVATION_FRESHNESS freshness, bool canWrite) const
 {
     ClearBackground(background);
+    if (settings_)
+    {
+        drawSettings();
+        return;
+    }
+    drawSettingsButton();
     const bool detected = process.status == TARGET_STATUS::DETECTED;
     const bool live = freshness == OBSERVATION_FRESHNESS::VALID;
     drawHeader(process, readStatus, freshness, canWrite);
@@ -128,6 +151,19 @@ void Menu::draw(const TargetProcess& process, ObservationStatus readStatus,
     {
         drawSnapshot();
     }
+}
+
+void Menu::drawSettingsButton() const
+{
+    button(font_, settingsButton, "Settings", true, false);
+}
+
+void Menu::drawSettings() const
+{
+    label(font_, "Settings", 24, 21, 34);
+    drawCard(95, "Live settings", "Unavailable in this build");
+    // TODO: Add controls for offline preview settings.
+    button(font_, closeButton, "Close", true, false);
 }
 
 // Choose status messages for the detected process and latest acquisition.
@@ -173,7 +209,7 @@ void Menu::drawHealth(bool detected, bool live, bool canWrite) const
     const char* value = detected ? "HP live read pending" : "HP unavailable";
     if (live)
     {
-        value = TextFormat("HP %d / %d", game_.snapshot()->player.health,
+        value = TextFormat("HP %d / %d", game_.state()->player.health,
                            game_.maximumHealth());
     }
     drawCard(162, "Player health", value);
@@ -186,7 +222,7 @@ void Menu::drawAmmunition(bool detected, bool live, bool canWrite) const
     const char* value = detected ? "Ammo live read pending" : "Ammo unavailable";
     if (live)
     {
-        const auto& weapon = game_.snapshot()->weapon;
+        const auto& weapon = game_.state()->weapon;
         value = TextFormat("Ammo %d / %d  +  %d reserve", weapon.rounds,
                            game_.magazineCapacity(), weapon.reserve);
     }
@@ -209,7 +245,7 @@ void Menu::drawAimbot(bool detected, bool live, bool canWrite) const
 // Display position and convert view angles to degrees alongside the bot counts.
 void Menu::drawSnapshot() const
 {
-    const auto& snapshot = *game_.snapshot();
+    const auto& snapshot = *game_.state();
     const auto& player = snapshot.player;
     const auto& pos = player.position;
     label(font_, TextFormat("Pos %+.2f  %+.2f  %+.2f", pos.x, pos.y, pos.z),

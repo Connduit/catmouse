@@ -2,6 +2,8 @@
 
 #include <raylib.h>
 
+#include <string>
+
 namespace Arena
 {
 enum class ObservationStatus;
@@ -19,8 +21,8 @@ class Menu
 {
 public:
     // Use the supplied font, game state, and feature settings for the menu.
-    Menu(Font font, Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features);
-    // Handle feature-toggle clicks when writes are available.
+    Menu(Font font, const Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features);
+    // Handle settings navigation and feature-toggle clicks.
     void update(bool canWrite);
     // Render the menu for the current process and observation state.
     void draw(const Arena::Cheat::TargetProcess& process, Arena::ObservationStatus observationStatus,
