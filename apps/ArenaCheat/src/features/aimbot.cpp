@@ -58,7 +58,7 @@ void applyAimbot(const Game& reader)
         return;
     }
 
-    const BotState* target = nearestAlivebot(*state);
+    const BotState* target = nearestAliveBot(*state);
     if (!target)
     {
         return;
