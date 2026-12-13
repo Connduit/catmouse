@@ -226,7 +226,7 @@ void Menu::update(bool canWrite)
     }
 }
 
-// Draw the status and feature cards, and show snapshot details when fresh.
+// Draw the status and feature cards, and show state details when fresh.
 void Menu::draw(const TargetProcess& process, ObservationStatus observationStatus,
                 OBSERVATION_FRESHNESS freshness, bool canWrite) const
 {
@@ -358,15 +358,29 @@ void Menu::drawAimbot(bool detected, bool live, bool canWrite) const
     drawToggle(aimbotButton, features_.enabled(FEATURE_ID::AIMBOT), canWrite);
 }
 
-// Display position and convert view angles to degrees alongside the bot counts.
-void Menu::drawSnapshot() const
+// Show the movement speed feature and its current availability.
+void Menu::drawSpeed(bool detected, bool live, bool canWrite) const
 {
-    const auto& snapshot = *game_.state();
-    const auto& player = snapshot.player;
+    const char* value = 
+        detected ? TextFormat("%.1fx movement speed", game_.speedMultiplier())
+                 : "Speed unavailable";
+    if (!live)
+    {
+        value = detected ? "Speed live read pending" : "Speed unavailable";
+    }
+    drawCard(396, "Movement speed", value);
+    drawToggle(speedButton, features_.enabled(FEATURE_ID::SPEED), canWrite);
+}
+
+// Display position and convert view angles to degrees alongside the bot counts.
+void Menu::drawState() const
+{
+    const auto& state = *game_.state();
+    const auto& player = state.player;
     const auto& pos = player.position;
     label(font_, TextFormat("Pos %+.2f  %+.2f  %+.2f", pos.x, pos.y, pos.z),
           25, 400, 16, muted);
-    label(font_, TextFormat("Yaw %+.1f  Pitch %+.1f  Roll %+.1f  Bots %d / %d", player.yaw * radToDeg, player.pitch * radToDeg, player.roll * radToDeg, snapshot.bots.alive, snapshot.bots.total),
+    label(font_, TextFormat("Yaw %+.1f  Pitch %+.1f  Roll %+.1f  Bots %d / %d", player.yaw * radToDeg, player.pitch * radToDeg, player.roll * radToDeg, state.bots.alive, state.bots.total),
           25, 422, 16, muted);
 }
 
