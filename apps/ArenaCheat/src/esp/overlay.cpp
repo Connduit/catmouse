@@ -5,12 +5,6 @@
 #include <numbers>
 #include <string>
 
-#define WIN32_LEAN_AND_MEAN
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-
 namespace Arena::Cheat
 {
 namespace
@@ -20,7 +14,6 @@ constexpr float fieldOfViewDegrees = 70.0f;
 constexpr float eyeHeight = 1.55f;
 constexpr float botRadius = 0.42f;
 constexpr float botHeight = 1.65f;
-constexpr COLORREF background = RGB(0, 0, 0);
 constexpr COLORREF transparentColor = RGB(1, 2, 3);
 
 struct ProjectedPoint
@@ -98,7 +91,7 @@ std::optional<EspOverlay::Box> projectBot(const Arena::BotState& bot,
         width,
         height,
         0,
-        0
+        0,
     };
     bool projected = false;
     for (const float x : {-botRadius, botRadius})
@@ -171,17 +164,17 @@ EspOverlay::~EspOverlay()
 }
 
 
-void EspOverlay::update(const TargetProcess &target, 
+void EspOverlay::update(const TargetProcess &process, 
                         const std::optional<ArenaGameState> &state, bool enabled,
                         bool showSnaplines)
 {
-    if (!window_ || !enabled || target.status != TARGET_STATUS::DETECTED || !state)
+    if (!window_ || !enabled || process.status != TARGET_STATUS::DETECTED || !state)
     {
         hide();
         return;
     }
 
-    const HWND targetWindow = findWindowForProcess(target.pid);
+    const HWND targetWindow = findWindowForProcess(process.pid);
     if (!targetWindow)
     {
         hide();
