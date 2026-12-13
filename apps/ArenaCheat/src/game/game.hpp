@@ -1,11 +1,14 @@
 #pragma once
 
-#include "arena_game_snapshot.hpp"
+#include "arena_game_state.hpp"
+#include "memory/arena_game_layout.hpp"
 #include "process/process_manager.hpp"
+#include "memory/signature_config.hpp"
 
 #include <cstddef>
 #include <optional>
 #include <span>
+#include <string_view>
 
 namespace Arena
 {
@@ -15,7 +18,7 @@ struct Bot;
 namespace Arena::Cheat
 {
 
-BotStatistics summarizeBots(std::span<const Bot> bots);
+BotStatistics summarizeBots(std::span<const ArenaGameBotMemory> bots);
 
 class Game
 {
@@ -24,64 +27,64 @@ public:
     explicit Game(const std::filesystem::path& applicationDirectory);
 
     TargetProcess scan() const;
-    SnapshotStatus observe(const TargetProcess& target);
+    ObservationStatus observe(const TargetProcess& target);
     bool canWrite() const;
 
     bool attach(std::uint32_t pid, const std::filesystem::path& executablePath);
     bool connect(std::uint32_t pid, const std::filesystem::path& executablePath);
     void detach();
     bool attached() const;
-    SnapshotResult refresh();
+    ObservationResult refresh();
 
     bool writePlayerHealth(int health) const;
     bool writeWeaponRounds(int rounds) const;
     bool writeWeaponReserve(int reserve) const;
     bool writeWeaponReloadTime(float time) const;
+    bool writePlayerVelocity(Vec3 velocity) const;
     bool writeYawPitchRoll(float yaw, float pitch, float roll) const;
+    const std::string& signaturePattern() const
+    {
+        return signature_.pattern;
+    }
+    std::size_t signatureDisplacementOffset() const
+    {
+        return signature_.displacementOffset;
+    }
+    bool setSignature(std::string_view pattern, std::size_t displacementOffset);
+    bool saveSignature() const;
+    void resetSignature();
+    bool espEnabled() const
+    {
+        return signature_.espEnabled;
+    }
+    bool snaplinesEnabled() const
+    {
+        return signature_.snaplines;
+    }
+    bool saveSettings(bool espEnabled, bool snaplines, float speedMultiplier);
     static int maximumHealth();
     static int magazineCapacity();
     static int defaultReserve();
-    void update(std::optional<ArenaGameSnapshot> snapshot);
+    void update(std::optional<ArenaGameState> state);
 
     const std::optional<ArenaGameState>& state() const
     {
-        return snapshot_;
-    }
-
-    const std::optional<ArenaGameSnapshot>& snapshot() const
-    {
-        return state();
+        return state_;
     }
 
     OBSERVATION_FRESHNESS freshnessAt(
-        SnapshotMetadata::Clock::time_point now = SnapshotMetadata::Clock::now()) const;
+        ObservationMetadata::Clock::time_point now = ObservationMetadata::Clock::now()) const;
 
 private:
-    struct SimulationOffsets;
-    static const SimulationOffsets& layout();
-
     void clearBinding();
     bool writeField(std::size_t offset, const void* value, std::size_t size) const;
 
     ProcessManager process_;
-    std::uintptr_t anchorAddress_{};
-    std::uintptr_t simulationAddress_{};
+    std::uintptr_t worldAddress_{};
     std::uint64_t sequence_{};
-    std::optional<ArenaGameSnapshot> snapshot_;
+    std::optional<ArenaGameState> state_;
+    std::filesystem::path signaturePath_;
+    SignatureConfig signature_;
 };
 
 } // namespace Arena::Cheat
-
-namespace Arena
-{
-
-class Simulation;
-
-// Compatibility for callers of the original ArenaGame reader interface.
-class Memory : public Cheat::Game
-{
-    friend class Cheat::Game;
-    static std::size_t hitIndicatorOffset(const Simulation& layout);
-};
-
-} // namespace Arena

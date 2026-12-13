@@ -55,8 +55,15 @@ const Game::SimulationOffsets& Game::layout()
 
 BotStatistics summarizeBots(std::span<const Bot> bots)
 {
-    const auto alive = std::ranges::count_if(bots, [](const Bot& bot) { return bot.life.alive(); });
-    return {static_cast<int>(alive), static_cast<int>(bots.size())};
+    BotStatistics result{};
+    result.total = static_cast<int>(bots.size());
+    result.states.reserve(bots.size());
+    for (const auto& bot : bots)
+    {
+        result.states.push_back({bot.life.alive(), bot.position});
+        result.alive += bot.life.alive();
+    }
+    return result;
 }
 
 Game::Game(const std::filesystem::path& applicationDirectory)
@@ -69,15 +76,15 @@ TargetProcess Game::scan() const
     return process_.scan();
 }
 
-SnapshotStatus Game::observe(const TargetProcess& target)
+ObservationStatus Game::observe(const TargetProcess& target)
 {
-    SnapshotResult result;
+    ObservationResult result;
     if (target.status == TARGET_STATUS::DETECTED && connect(target.pid, target.executable))
         result = refresh();
     else if (target.status == TARGET_STATUS::NOT_RUNNING)
         detach();
 
-    update(std::move(result.snapshot));
+    update(std::move(result.state));
     return result.status;
 }
 
@@ -116,19 +123,19 @@ void Game::clearBinding()
     snapshot_.reset();
 }
 
-void Game::update(std::optional<ArenaGameSnapshot> snapshot)
+void Game::update(std::optional<ArenaGameState> snapshot)
 {
     snapshot_ = std::move(snapshot);
 }
 
-OBSERVATION_FRESHNESS Game::freshnessAt(SnapshotMetadata::Clock::time_point now) const
+OBSERVATION_FRESHNESS Game::freshnessAt(ObservationMetadata::Clock::time_point now) const
 {
     return snapshot_ ? snapshot_->metadata.freshnessAt(now) : OBSERVATION_FRESHNESS::UNAVAILABLE;
 }
 
-SnapshotResult Game::refresh()
+ObservationResult Game::refresh()
 {
-    SnapshotResult result;
+    ObservationResult result;
     if (!attached())
         return result;
 
@@ -182,25 +189,25 @@ SnapshotResult Game::refresh()
 
     if (anchorAddress_ == 0)
     {
-        result.status = SnapshotStatus::ANCHOR_MISSING;
+        result.status = ObservationStatus::ANCHOR_MISSING;
         return result;
     }
 
     ArenaGameStateAnchor anchor{};
     if (!readAt(anchorAddress_, &anchor, sizeof(anchor)))
     {
-        result.status = SnapshotStatus::READ_FAILED;
+        result.status = ObservationStatus::READ_FAILED;
         return result;
     }
     if (anchor.simulationAddress == 0)
     {
         simulationAddress_ = 0;
-        result.status = SnapshotStatus::SIMULATION_UNBOUND;
+        result.status = ObservationStatus::SIMULATION_UNBOUND;
         return result;
     }
     if (anchor.versionField != arenaGameStateVersion)
     {
-        result.status = SnapshotStatus::READ_FAILED;
+        result.status = ObservationStatus::READ_FAILED;
         return result;
     }
     simulationAddress_ = anchor.simulationAddress;
@@ -211,30 +218,30 @@ SnapshotResult Game::refresh()
     Player player{};
     if (!readAt(simBase + offsets.player, &player, sizeof(player)))
     {
-        result.status = SnapshotStatus::READ_FAILED;
+        result.status = ObservationStatus::READ_FAILED;
         return result;
     }
     Weapon weapon{};
     if (!readAt(simBase + offsets.weapon, &weapon, sizeof(weapon)))
     {
-        result.status = SnapshotStatus::READ_FAILED;
+        result.status = ObservationStatus::READ_FAILED;
         return result;
     }
     std::remove_cvref_t<decltype(std::declval<const Simulation&>().bots())> bots{};
     if (!readAt(simBase + offsets.bots, bots.data(), sizeof(bots)))
     {
-        result.status = SnapshotStatus::READ_FAILED;
+        result.status = ObservationStatus::READ_FAILED;
         return result;
     }
     float hitIndicator = 0;
     if (!readAt(simBase + offsets.hitIndicator, &hitIndicator, sizeof(hitIndicator)))
     {
-        result.status = SnapshotStatus::READ_FAILED;
+        result.status = ObservationStatus::READ_FAILED;
         return result;
     }
 
-    const auto observedAt = SnapshotMetadata::Clock::now();
-    result.snapshot = ArenaGameSnapshot{
+    const auto observedAt = ObservationMetadata::Clock::now();
+    result.state = ArenaGameState{
         .player = {player.life.health, player.life.alive(), player.life.respawnTime,
                    player.position, player.velocity, player.yaw, player.pitch,
                    player.roll, hitIndicator},
@@ -243,7 +250,7 @@ SnapshotResult Game::refresh()
         .metadata = {observedAt, ++sequence_},
     };
 
-    result.status = SnapshotStatus::OK;
+    result.status = ObservationStatus::OK;
     return result;
 }
 

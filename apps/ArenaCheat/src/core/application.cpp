@@ -88,7 +88,7 @@ int runApplication()
 
         const auto freshness = game.freshnessAt();
         const bool canWrite = game.canWrite();
-        if (game.canWrite())
+        if (canWrite)
         {
             features.update(game);
         }
