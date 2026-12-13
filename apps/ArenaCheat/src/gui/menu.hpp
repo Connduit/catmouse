@@ -2,8 +2,6 @@
 
 #include <raylib.h>
 
-#include <string>
-
 namespace Arena
 {
 enum class ObservationStatus;
@@ -21,8 +19,8 @@ class Menu
 {
 public:
     // Use the supplied font, game state, and feature settings for the menu.
-    Menu(Font font, const Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features);
-    // Handle settings navigation and feature-toggle clicks.
+    Menu(Font font, Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features);
+    // Handle feature-toggle clicks when writes are available.
     void update(bool canWrite);
     // Render the menu for the current process and observation state.
     void draw(const Arena::Cheat::TargetProcess& process, Arena::ObservationStatus observationStatus,
@@ -56,19 +54,13 @@ private:
     const Arena::Cheat::Game& game_;
     Arena::Cheat::FeatureManager& features_;
     bool settings_{};
-    enum class PreviewField { label, frame, speed };
-    struct PreviewSettings
-    {
-        std::string label{"Preview"};
-        std::string frame{"0"};
-        std::string speed{"1"};
-        bool overlay{};
-        bool snaplines{};
-    };
-
-    void updateSettings(bool clicked, Vector2 mouse);
-    PreviewField activeField_{PreviewField::label};
-    PreviewSettings savedPreview_;
-    PreviewSettings preview_;
+    bool editingSignature_{true};
+    bool editingSpeed_{};
+    std::string signatureInput_;
+    std::string offsetInput_;
+    std::string speedInput_;
     std::string settingsMessage_;
+    bool espEnabled_{};
+    bool snaplinesEnabled_{};
+
 };
