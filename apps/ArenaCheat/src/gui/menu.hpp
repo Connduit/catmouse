@@ -38,9 +38,6 @@ private:
     void drawAimbot(bool detected, bool live, bool canWrite) const;
     // Show the movement speed feature and toggle.
     void drawSpeed(bool detected, bool live, bool canWrite) const;
-    // Show position, view angles, and bot counts from a valid snapshot.
-    void drawSnapshot() const;
-
     // Show position, view angles, and bot counts from valid state.
     void drawState() const;
     void drawSettings() const;

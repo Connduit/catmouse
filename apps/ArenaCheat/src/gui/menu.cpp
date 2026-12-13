@@ -1,12 +1,12 @@
 #include "menu.hpp"
 
-#include <charconv>
-#include <cmath>
-
 #include "features/feature_manager.hpp"
 #include "game/game.hpp"
 #include "game/arena_game_state.hpp"
 #include "process/process_manager.hpp"
+
+#include <cctype>
+#include <string>
 
 namespace
 {
@@ -99,7 +99,7 @@ void Menu::update(bool canWrite)
             settings_ = false;
             return;
         }
-        if (IsKeyPressed(MOUSE_BUTTON_LEFT))
+        if (IsMouseButtonPressedUSE_BUTTON_LEFT))
         {
             const auto mouse = GetMousePosition();
             editingSignature_ = CheckCollisionPointRec(mouse, signatureField);
@@ -283,7 +283,7 @@ void Menu::drawSettingsButton() const
 
 
 // Choose status messages for the detected process and latest acquisition.
-void Menu::drawHeader(const TargetProcess& process, ObservationStatus readStatus,
+void Menu::drawHeader(const TargetProcess& process, ObservationStatus observationStatus,
                       OBSERVATION_FRESHNESS freshness, bool canWrite) const
 {
     const bool detected = process.status == TARGET_STATUS::DETECTED;
@@ -305,11 +305,11 @@ void Menu::drawHeader(const TargetProcess& process, ObservationStatus readStatus
     }
     else if (freshness == Arena::OBSERVATION_FRESHNESS::STALE)
     {
-        memoryStatus = "Live snapshot is stale";
+        memoryStatus = "Live state is stale";
     }
     else if (detected)
     {
-        memoryStatus = describe(readStatus);
+        memoryStatus = describe(observationStatus);
     }
 
     label(font_, "ArenaCheat", 24, 21, 34);

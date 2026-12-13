@@ -48,19 +48,19 @@ std::uintptr_t findArenaGameState(const ProcessManager& process, const Memory& m
 
 BotStatistics summarizeBots(std::span<const ArenaGameBotMemory> bots)
 {
-    BotStatistics results;
-    results.total = static_cast<int>(bots.size());
-    results.states.reserve(bots.size());
+    BotStatistics result;
+    result.total = static_cast<int>(bots.size());
+    result.states.reserve(bots.size());
     for (const auto& bot : bots)
     {
         const bool alive = bot.life.health > 0;
-        results.alive += alive ? 1 : 0;
-        results.states.push_back({
+        result.alive += alive ? 1 : 0;
+        result.states.push_back({
             .alive = alive,
             .position = {bot.position.x, bot.position.y, bot.position.z},
         });
     }
-    return results;
+    return result;
 }
 
 Game::Game(const std::filesystem::path& applicationDirectory)
@@ -152,20 +152,19 @@ bool Game::saveSettings(bool espEnabled, bool snaplines, float speedMultiplier)
 
 void Game::clearBinding()
 {
-    anchorAddress_ = 0;
     worldAddress_ = 0;
     sequence_ = 0;
-    snapshot_.reset();
+    state_.reset();
 }
 
-void Game::update(std::optional<ArenaGameState> snapshot)
+void Game::update(std::optional<ArenaGameState> state)
 {
-    snapshot_ = std::move(snapshot);
+    state_ = std::move(state);
 }
 
 OBSERVATION_FRESHNESS Game::freshnessAt(ObservationMetadata::Clock::time_point now) const
 {
-    return snapshot_ ? snapshot_->metadata.freshnessAt(now) : OBSERVATION_FRESHNESS::UNAVAILABLE;
+    return state_ ? state_->metadata.freshnessAt(now) : OBSERVATION_FRESHNESS::UNAVAILABLE;
 }
 
 ObservationResult Game::refresh()
@@ -180,96 +179,40 @@ ObservationResult Game::refresh()
         return memory.read(address, destination, size);
     };
 
-    if (anchorAddress_ == 0)
+    if (worldAddress_ == 0)
     {
-        constexpr std::size_t scanChunk = 8192;
-        constexpr std::size_t magicSize = sizeof(arenaGameStateMagic);
-        std::vector<unsigned char> buffer(scanChunk);
-        for (const auto& range : process_.moduleRanges())
-        {
-            for (std::uintptr_t addr = range.start; addr + magicSize <= range.end;
-                 addr += scanChunk - magicSize + 1)
-            {
-                const std::size_t chunk =
-                    (std::min)(scanChunk, static_cast<std::size_t>(range.end - addr));
-                if (!readAt(addr, buffer.data(), chunk))
-                    break;
-                for (std::size_t i = 0; i + magicSize <= chunk; ++i)
-                {
-                    if (std::memcmp(buffer.data() + i, arenaGameStateMagic, magicSize) != 0)
-                    {
-                        continue;
-                    }
-                    ArenaGameStateAnchor probe{};
-                    const std::uintptr_t candidate = addr + i;
-                    // The signature also appears among the executable's constants.
-                    // Only cache an anchor that points to readable simulation state.
-                    unsigned char firstByte{};
-                    if (readAt(candidate, &probe, sizeof(probe)) &&
-                        probe.versionField == arenaGameStateVersion &&
-                        probe.simulationAddress != 0 &&
-                        readAt(probe.simulationAddress, &firstByte, sizeof(firstByte)))
-                    {
-                        anchorAddress_ = candidate;
-                        break;
-                    }
-                }
-                if (anchorAddress_ != 0)
-                    break;
-            }
-            if (anchorAddress_ != 0)
-                break;
-        }
+        worldAddress_ = findArenaGameState(process_, memory, signature_);
     }
 
-    if (anchorAddress_ == 0)
+    if (worldAddress_ == 0)
     {
-        result.status = ObservationStatus::ANCHOR_MISSING;
+        result.status = ObservationStatus::STATE_NOT_FOUND;
         return result;
     }
 
-    ArenaGameStateAnchor anchor{};
-    if (!readAt(anchorAddress_, &anchor, sizeof(anchor)))
+    const std::uintptr_t worldBase = worldAddress_;
+    const auto& offsets = arenaGameOffsets();
+
+    ArenaGamePlayerMemory player{};
+    if (!readAt(worldBase + offsets.player, &player, sizeof(player)))
     {
         result.status = ObservationStatus::READ_FAILED;
         return result;
     }
-    if (anchor.simulationAddress == 0)
-    {
-        worldAddress_ = 0;
-        result.status = ObservationStatus::SIMULATION_UNBOUND;
-        return result;
-    }
-    if (anchor.versionField != arenaGameStateVersion)
+    ArenaGameWeaponMemory weapon{};
+    if (!readAt(worldBase + offsets.weapon, &weapon, sizeof(weapon)))
     {
         result.status = ObservationStatus::READ_FAILED;
         return result;
     }
-    worldAddress_ = anchor.simulationAddress;
-
-    const std::uintptr_t simBase = anchor.simulationAddress;
-    const auto& offsets = layout();
-
-    Player player{};
-    if (!readAt(simBase + offsets.player, &player, sizeof(player)))
-    {
-        result.status = ObservationStatus::READ_FAILED;
-        return result;
-    }
-    Weapon weapon{};
-    if (!readAt(simBase + offsets.weapon, &weapon, sizeof(weapon)))
-    {
-        result.status = ObservationStatus::READ_FAILED;
-        return result;
-    }
-    std::remove_cvref_t<decltype(std::declval<const Simulation&>().bots())> bots{};
-    if (!readAt(simBase + offsets.bots, bots.data(), sizeof(bots)))
+    std::array<ArenaGameBotMemory, 4> bots{};
+    if (!readAt(worldBase + offsets.bots, bots.data(), sizeof(bots)))
     {
         result.status = ObservationStatus::READ_FAILED;
         return result;
     }
     float hitIndicator = 0;
-    if (!readAt(simBase + offsets.hitIndicator, &hitIndicator, sizeof(hitIndicator)))
+    if (!readAt(worldBase + offsets.hitIndicator, &hitIndicator, sizeof(hitIndicator)))
     {
         result.status = ObservationStatus::READ_FAILED;
         return result;
@@ -277,8 +220,10 @@ ObservationResult Game::refresh()
 
     const auto observedAt = ObservationMetadata::Clock::now();
     result.state = ArenaGameState{
-        .player = {player.life.health, player.life.alive(), player.life.respawnTime,
-                   player.position, player.velocity, player.yaw, player.pitch,
+        .player = {player.life.health, player.life.health > 0, player.life.respawnTime,
+                   {player.position.x, player.position.y, player.position.z}, 
+                   {player.velocity.x, player.velocity.y, player.velocity.z}, 
+                   player.yaw, player.pitch,
                    player.roll, hitIndicator},
         .weapon = {weapon.rounds, weapon.reserve, weapon.cooldown, weapon.reloadTime},
         .bots = summarizeBots(bots),
@@ -297,50 +242,63 @@ bool Game::writeField(std::size_t offset, const void* value, std::size_t size) c
 
 bool Game::writePlayerHealth(int health) const
 {
-    static const auto offset = layout().player +
-                               offsetof(Player, life) + offsetof(Vitality, health);
+    static const auto offset = arenaGameOffsets().player +
+                               offsetof(ArenaGamePlayerMemory, life) + 
+                               offsetof(ArenaGameVitalityMemory, health);
     return writeField(offset, &health, sizeof(health));
 }
 
 bool Game::writeWeaponRounds(int rounds) const
 {
-    static const auto offset = layout().weapon + offsetof(Weapon, rounds);
+    static const auto offset = arenaGameOffsets().weapon + 
+                               offsetof(ArenaGameWeaponMemory, rounds);
     return writeField(offset, &rounds, sizeof(rounds));
 }
 
 bool Game::writeWeaponReserve(int reserve) const
 {
-    static const auto offset = layout().weapon + offsetof(Weapon, reserve);
+    static const auto offset = arenaGameOffsets().weapon + 
+                               offsetof(ArenaGameWeaponMemory, reserve);
     return writeField(offset, &reserve, sizeof(reserve));
 }
 
 bool Game::writeWeaponReloadTime(float time) const
 {
-    static const auto offset = layout().weapon + offsetof(Weapon, reloadTime);
+    static const auto offset = arenaGameOffsets().weapon + 
+                               offsetof(ArenaGameWeaponMemory, reloadTime);
     return writeField(offset, &time, sizeof(time));
+}
+
+bool Game::writePlayerVelocity(Vec3 velocity) const
+{
+    static const auto offset = arenaGameOffsets().player + 
+                               offsetof(ArenaGamePlayerMemory, velocity);
+    const ArenaGameVec3Memory remoteVelocity{velocity.x velocity.y, velocity.z};
+    return writeField(offset, &remoteVelocity, sizeof(remoteVelocity));
 }
 
 bool Game::writeYawPitchRoll(float yaw, float pitch, float roll) const
 {
-    static const auto offset = layout().player;
-    return writeField(offset + offsetof(Player, yaw), &yaw, sizeof(yaw)) &&
-           writeField(offset + offsetof(Player, pitch), &pitch, sizeof(pitch)) &&
-           writeField(offset + offsetof(Player, roll), &roll, sizeof(roll));
+    static const auto offset = arenaGameOffsets().player;
+    return writeField(offset + offsetof(ArenaGamePlayerMemory, yaw), &yaw, sizeof(yaw)) &&
+           writeField(offset + offsetof(ArenaGamePlayerMemory, pitch), &pitch, sizeof(pitch)) &&
+           writeField(offset + offsetof(ArenaGamePlayerMemory, roll), &roll, sizeof(roll));
 }
 
 int Game::maximumHealth()
 {
-    return Vitality{}.health;
+    return ArenaGameVitalityMemory{}.health;
 }
 
 int Game::magazineCapacity()
 {
-    return Weapon::capacity;
+    return 12;
+    //return Weapon::capacity;
 }
 
 int Game::defaultReserve()
 {
-    return Weapon{}.reserve;
+    return ArenaGameWeaponMemory{}.reserve;
 }
 
 } // namespace Arena::Cheat
