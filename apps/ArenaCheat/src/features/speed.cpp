@@ -27,7 +27,7 @@ void applySpeed(const Game& reader)
     const Vec3 velocity{
         state->player.velocity.x * speedMultiplier,
         state->player.velocity.y,
-        state->player.velocity.z * speedMultiplier
+        state->player.velocity.z * speedMultiplier,
     };
     reader.writePlayerVelocity(velocity);
 }

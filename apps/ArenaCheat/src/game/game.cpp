@@ -4,16 +4,9 @@
 #include "memory/memory.hpp"
 
 #include <algorithm>
-#include <cstring>
-#include <type_traits>
+#include <array>
+#include <cstdint>
 #include <utility>
-#include <vector>
-
-std::size_t Arena::Memory::hitIndicatorOffset(const Simulation& layout)
-{
-    return reinterpret_cast<std::uintptr_t>(&layout.hitIndicator_) -
-           reinterpret_cast<std::uintptr_t>(&layout);
-}
 
 namespace Arena::Cheat
 {
