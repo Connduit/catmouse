@@ -1,7 +1,7 @@
 #include "scoring.hpp"
 
 #include <algorithm>
-#include <limits>
+#include <ranges>
 #include <utility>
 
 namespace Arena::anticheat
@@ -9,72 +9,85 @@ namespace Arena::anticheat
 namespace
 {
 
-constexpr unsigned maxScore = 100;
-constexpr unsigned clearWindowDecay = 10;
-constexpr unsigned confidencePerKind = 20;
-constexpr std::size_t maxReasons = 8;
-
-unsigned evidenceWeight(EVIDENCE_KIND kind)
+unsigned strength(EVIDENCE_KIND kind)
 {
     switch (kind)
     {
     case EVIDENCE_KIND::EXECUTABLE:
+        return 70;
     case EVIDENCE_KIND::RUNTIME:
-        return 40;
+        return 60;
+    case EVIDENCE_KIND::TELEMETRY:
+        return 45;
     case EVIDENCE_KIND::HEALTH:
     case EVIDENCE_KIND::AMMUNITION:
-        return 25;
+        return 35;
     case EVIDENCE_KIND::MODULE:
-    case EVIDENCE_KIND::TELEMETRY:
+        return 25;
     case EVIDENCE_KIND::BEHAVIOR:
         return 15;
     }
     return 0;
 }
 
-void increment(unsigned& count)
+unsigned quality(EVIDENCE_KIND kind)
 {
-    if (count < std::numeric_limits<unsigned>::max())
-        ++count;
+    switch (kind)
+    {
+    case EVIDENCE_KIND::EXECUTABLE:
+    case EVIDENCE_KIND::RUNTIME:
+        return 95;
+    case EVIDENCE_KIND::TELEMETRY:
+        return 85;
+    case EVIDENCE_KIND::HEALTH:
+    case EVIDENCE_KIND::AMMUNITION:
+        return 80;
+    case EVIDENCE_KIND::MODULE:
+        return 65;
+    case EVIDENCE_KIND::BEHAVIOR:
+        return 55;
+    }
+    return 0;
 }
 
 } // namespace
 
 void EvidenceScorer::reset()
 {
-    *this = EvidenceScorer{};
+    score_ = confidence_ = suspiciousWindows_ = integrityFailures_ = evidenceKinds_ = 0;
+    kinds_.clear();
+    reasons_.clear();
 }
 
 void EvidenceScorer::observe(EVIDENCE_KIND kind, std::string reason)
 {
-    const unsigned weight = evidenceWeight(kind);
-    if (weight == 0)
-        return;
-
+    score_ = std::min(100u, score_ + strength(kind));
+    confidence_ = std::min(100u, std::max(confidence_, quality(kind)) + (evidenceKinds_ > 0 ? 5u : 0u));
     if (std::ranges::find(kinds_, kind) == kinds_.end())
-        kinds_.push_back(kind);
-
-    if (!reason.empty())
     {
-        const auto previous = std::ranges::find(reasons_, reason);
-        if (previous != reasons_.end())
-            reasons_.erase(previous);
-        else if (reasons_.size() == maxReasons)
-            reasons_.erase(reasons_.begin());
-        reasons_.push_back(std::move(reason));
+        kinds_.push_back(kind);
+        evidenceKinds_ = static_cast<unsigned>(kinds_.size());
     }
-
-    score_ = std::min(maxScore, score_ + weight);
-    if (kind != EVIDENCE_KIND::BEHAVIOR)
-        increment(integrityFailures_);
+    if (kind == EVIDENCE_KIND::EXECUTABLE || kind == EVIDENCE_KIND::RUNTIME)
+    {
+        ++integrityFailures_;
+    }
+    if (!reason.empty() && std::ranges::find(reasons_, reason) == reason_.end())
+    {
+        reasons_.push_back(std::move(reason));
+        if (reasons_.size() > 4)
+        {
+            reasons_.erase(reasons_.begin());
+        }
+    }
 }
 
 void EvidenceScorer::observeBehaviorWindow(bool suspicious, std::string reason)
 {
     if (suspicious)
     {
+        ++suspiciousWindows_;
         observe(EVIDENCE_KIND::BEHAVIOR, std::move(reason));
-        increment(suspiciousWindows_);
     }
     else
     {
@@ -84,19 +97,12 @@ void EvidenceScorer::observeBehaviorWindow(bool suspicious, std::string reason)
 
 void EvidenceScorer::observeClearWindow()
 {
-    score_ -= std::min(score_, clearWindowDecay);
-    if (score_ == 0)
-    {
-        kinds_.clear();
-        reasons_.clear();
-    }
+    score_ = score_ > 2 ? score_ - 2 : 0;
 }
 
 ScoreSnapshot EvidenceScorer::current() const
 {
-    // Corroboration measures distinct kinds of evidence while the score is active.
-    const unsigned confidence = std::min(score_, confidencePerKind * static_cast<unsigned>(kinds_.size()));
-    return {score_, confidence, suspiciousWindows_, integrityFailures_, reasons_};
+    return {score_, confidence_, suspiciousWindows_, integrityFailures_, reasons_};
 }
 
 } // namespace Arena::anticheat
