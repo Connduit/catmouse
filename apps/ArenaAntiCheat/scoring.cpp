@@ -73,7 +73,7 @@ void EvidenceScorer::observe(EVIDENCE_KIND kind, std::string reason)
     {
         ++integrityFailures_;
     }
-    if (!reason.empty() && std::ranges::find(reasons_, reason) == reason_.end())
+    if (!reason.empty() && std::ranges::find(reasons_, reason) == reasons_.end())
     {
         reasons_.push_back(std::move(reason));
         if (reasons_.size() > 4)
