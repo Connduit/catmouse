@@ -128,6 +128,7 @@ void Menu::update(bool canWrite)
 
 void Menu::updateSettings(bool clicked, Vector2 mouse)
 {
+    // Live signature settings are unavailable in this panel.
     const auto hit = [&](Rectangle bounds) {
         return clicked && CheckCollisionPointRec(mouse, bounds);
     };
@@ -156,6 +157,7 @@ void Menu::updateSettings(bool clicked, Vector2 mouse)
         }
         else
         {
+            // TODO: Persist offline preview preferences across app restarts.
             savedPreview_ = preview_;
             settingsMessage_ = "Preview settings saved for this session.";
         }
@@ -182,6 +184,7 @@ void Menu::updateSettings(bool clicked, Vector2 mouse)
     }
     else if (hit(overlayToggle))
     {
+        // TODO: Show overlay and snapline preferences on a synthetic or replay preview.
         preview_.overlay = !preview_.overlay;
         settingsMessage_.clear();
     }
@@ -191,6 +194,7 @@ void Menu::updateSettings(bool clicked, Vector2 mouse)
         settingsMessage_.clear();
     }
 
+    // TODO: Add keyboard focus traversal and text cursor support for preview fields.
     auto& input = activeField_ == PreviewField::label ? preview_.label
                 : activeField_ == PreviewField::frame ? preview_.frame : preview_.speed;
     if (IsKeyPressed(KEY_BACKSPACE) && !input.empty())
