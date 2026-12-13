@@ -32,7 +32,7 @@ public:
     void reset();
     void observe(EVIDENCE_KIND kind, std::string reason);
     void observeBehaviorWindow(bool suspicious, std::string reason);
-    void observeClearWindow();
+    void observeCleanWindow();
     ScoreSnapshot current() const;
 
 private:

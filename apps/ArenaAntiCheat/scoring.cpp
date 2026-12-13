@@ -92,11 +92,11 @@ void EvidenceScorer::observeBehaviorWindow(bool suspicious, std::string reason)
     }
     else
     {
-        observeClearWindow();
+        observeCleanWindow();
     }
 }
 
-void EvidenceScorer::observeClearWindow()
+void EvidenceScorer::observeCleanWindow()
 {
     score_ = score_ > 2 ? score_ - 2 : 0;
 }
