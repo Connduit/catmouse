@@ -90,25 +90,24 @@ Menu::Menu(Font font, const Arena::Cheat::Game& game, Arena::Cheat::FeatureManag
 // Map a left click inside a toggle button to the corresponding feature.
 void Menu::update(bool canWrite)
 {
-    if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
-    {
-        return;
-    }
+    const bool clicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     const Vector2 mouse = GetMousePosition();
     if (settings_)
     {
-        if (CheckCollisionPointRec(mouse, closeButton))
+        if (IsKeyPressed(KEY_ESCAPE) || (clicked && CheckCollisionPointRec(mouse, closeButton)))
         {
             settings_ = false;
+            SetExitKey(KEY_ESCAPE);
         }
         return;
     }
-    if (CheckCollisionPointRec(mouse, settingsButton))
+    if (IsKeyPressed(KEY_F2) || (clicked && CheckCollisionPointRec(mouse, settingsButton)))
     {
         settings_ = true;
+        SetExitKey(KEY_NULL);
         return;
     }
-    if (!canWrite)
+    if (!canWrite || !clicked)
     {
         return;
     }
