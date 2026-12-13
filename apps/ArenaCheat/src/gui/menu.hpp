@@ -56,13 +56,19 @@ private:
     const Arena::Cheat::Game& game_;
     Arena::Cheat::FeatureManager& features_;
     bool settings_{};
-    bool editingSignature_{true};
-    bool editingSpeed_{};
-    std::string signatureInput_;
-    std::string offsetInput_;
-    std::string speedInput_;
-    std::string settingsMessage_;
-    bool espEnabled_{};
-    bool snaplinesEnabled_{};
+    enum class PreviewField { label, frame, speed };
+    struct PreviewSettings
+    {
+        std::string label{"Preview"};
+        std::string frame{"0"};
+        std::string speed{"1"};
+        bool overlay{};
+        bool snaplines{};
+    };
 
+    void updateSettings(bool clicked, Vector2 mouse);
+    PreviewField activeField_{PreviewField::label};
+    PreviewSettings savedPreview_;
+    PreviewSettings preview_;
+    std::string settingsMessage_;
 };

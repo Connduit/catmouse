@@ -1,5 +1,8 @@
 #include "menu.hpp"
 
+#include <charconv>
+#include <cmath>
+
 #include "features/feature_manager.hpp"
 #include "game/game.hpp"
 #include "game/arena_game_state.hpp"
@@ -27,11 +30,11 @@ constexpr Rectangle aimbotButton{350, 331, 88, 38};
 constexpr Rectangle speedButton{350, 409, 88, 38};
 constexpr Rectangle settingsButton{350, 550, 88, 38};
 
-constexpr Rectangle signatureField{25, 112, 428, 50};
-constexpr Rectangle offsetField{25, 207, 180, 50};
+constexpr Rectangle labelField{25, 112, 428, 50};
+constexpr Rectangle frameField{25, 207, 180, 50};
 constexpr Rectangle speedField{25, 272, 180, 50};
-constexpr Rectangle espToggle{330, 207, 100, 50};
-constexpr Rectangle snaplineToggle{340, 207, 110, 50};
+constexpr Rectangle overlayToggle{236, 207, 217, 50};
+constexpr Rectangle snaplineToggle{236, 272, 217, 50};
 constexpr Rectangle saveButton{25, 350, 120, 42};
 constexpr Rectangle resetButton{160, 350, 120, 42};
 constexpr Rectangle closeButton{295, 350, 120, 42};
@@ -78,12 +81,7 @@ const char* describe(Arena::ObservationStatus status)
 
 // Store the font and borrow the game and feature manager from the application.
 Menu::Menu(Font font, const Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features)
-    : font_(font), game_(game), features_(features),
-      signatureInput_(game.signaturePattern()),
-      offsetInput_(std::to_string(game.signatureDisplacementOffset())),
-      speedInput_(std::to_string(game.speedMultiplier())),
-      espEnabled_(game.espEnabled()),
-      snaplinesEnabled_(game.snaplinesEnabled())
+    : font_(font), game_(game), features_(features)
 {
 }
 
@@ -94,20 +92,15 @@ void Menu::update(bool canWrite)
     const Vector2 mouse = GetMousePosition();
     if (settings_)
     {
-        if (IsKeyPressed(KEY_ESCAPE) || (clicked && CheckCollisionPointRec(mouse, closeButton)))
-        {
-            settings_ = false;
-            SetExitKey(KEY_ESCAPE);
-        }
-        // TODO: Add field focus, text entry, and Backspace for offline preview settings.
-        // TODO: Add Save and Reset for offline preview preferences.
-        // TODO: Add overlay, snapline, and speed controls for replay or synthetic data.
-        // Live signature settings are unavailable in this panel.
+        updateSettings(clicked, mouse);
         return;
     }
     if (IsKeyPressed(KEY_F2) || (clicked && CheckCollisionPointRec(mouse, settingsButton)))
     {
         settings_ = true;
+        preview_ = savedPreview_;
+        activeField_ = PreviewField::label;
+        settingsMessage_.clear();
         SetExitKey(KEY_NULL);
         return;
     }
@@ -130,6 +123,88 @@ void Menu::update(bool canWrite)
     if (CheckCollisionPointRec(mouse, speedButton))
     {
         features_.toggle(FEATURE_ID::SPEED);
+    }
+}
+
+void Menu::updateSettings(bool clicked, Vector2 mouse)
+{
+    const auto hit = [&](Rectangle bounds) {
+        return clicked && CheckCollisionPointRec(mouse, bounds);
+    };
+    if (IsKeyPressed(KEY_ESCAPE) || hit(closeButton))
+    {
+        settings_ = false;
+        SetExitKey(KEY_ESCAPE);
+        return;
+    }
+    if (hit(saveButton))
+    {
+        unsigned frame = 0;
+        float speed = 0;
+        const auto frameEnd = preview_.frame.data() + preview_.frame.size();
+        const auto speedEnd = preview_.speed.data() + preview_.speed.size();
+        const auto frameResult = std::from_chars(preview_.frame.data(), frameEnd, frame);
+        const auto speedResult = std::from_chars(preview_.speed.data(), speedEnd, speed);
+        if (frameResult.ec != std::errc{} || frameResult.ptr != frameEnd)
+        {
+            settingsMessage_ = "Start frame must be a non-negative integer.";
+        }
+        else if (speedResult.ec != std::errc{} || speedResult.ptr != speedEnd ||
+                 !std::isfinite(speed) || speed <= 0 || speed > 100)
+        {
+            settingsMessage_ = "Playback speed must be above 0 and at most 100.";
+        }
+        else
+        {
+            savedPreview_ = preview_;
+            settingsMessage_ = "Preview settings saved for this session.";
+        }
+        return;
+    }
+    if (hit(resetButton))
+    {
+        preview_ = {};
+        activeField_ = PreviewField::label;
+        settingsMessage_ = "Defaults restored. Save to keep them.";
+        return;
+    }
+    if (hit(labelField))
+    {
+        activeField_ = PreviewField::label;
+    }
+    else if (hit(frameField))
+    {
+        activeField_ = PreviewField::frame;
+    }
+    else if (hit(speedField))
+    {
+        activeField_ = PreviewField::speed;
+    }
+    else if (hit(overlayToggle))
+    {
+        preview_.overlay = !preview_.overlay;
+        settingsMessage_.clear();
+    }
+    else if (hit(snaplineToggle))
+    {
+        preview_.snaplines = !preview_.snaplines;
+        settingsMessage_.clear();
+    }
+
+    auto& input = activeField_ == PreviewField::label ? preview_.label
+                : activeField_ == PreviewField::frame ? preview_.frame : preview_.speed;
+    if (IsKeyPressed(KEY_BACKSPACE) && !input.empty())
+    {
+        input.pop_back();
+        settingsMessage_.clear();
+    }
+    for (int character = GetCharPressed(); character != 0; character = GetCharPressed())
+    {
+        if (character >= 32 && character <= 126 && input.size() < 256)
+        {
+            input.push_back(static_cast<char>(character));
+            settingsMessage_.clear();
+        }
     }
 }
 
@@ -163,10 +238,26 @@ void Menu::drawSettingsButton() const
 
 void Menu::drawSettings() const
 {
-    label(font_, "Settings", 24, 21, 34);
-    drawCard(95, "Live settings", "Unavailable in this build");
-    // TODO: Add controls for offline preview settings.
+    label(font_, "Preview settings", 24, 21, 34);
+    label(font_, "For offline use. Live game settings are unavailable.", 25, 65, 16, muted);
+    const auto field = [&](Rectangle bounds, const char* title, const std::string& value,
+                           PreviewField id) {
+        DrawRectangleRounded(bounds, 0.16f, 8, activeField_ == id ? outline : panel);
+        label(font_, title, bounds.x + 10, bounds.y + 5, 14, muted);
+        BeginScissorMode(static_cast<int>(bounds.x) + 10, static_cast<int>(bounds.y) + 23,
+                         static_cast<int>(bounds.width) - 20, 23);
+        label(font_, value.c_str(), bounds.x + 10, bounds.y + 24, 18);
+        EndScissorMode();
+    };
+    field(labelField, "Preview label", preview_.label, PreviewField::label);
+    field(frameField, "Start frame", preview_.frame, PreviewField::frame);
+    field(speedField, "Playback speed", preview_.speed, PreviewField::speed);
+    button(font_, overlayToggle, preview_.overlay ? "Overlay On" : "Overlay Off", true, preview_.overlay);
+    button(font_, snaplineToggle, preview_.snaplines ? "Snaplines On" : "Snaplines Off", true, preview_.snaplines);
+    button(font_, saveButton, "Save", true, false);
+    button(font_, resetButton, "Reset", true, false);
     button(font_, closeButton, "Close", true, false);
+    label(font_, settingsMessage_.c_str(), 25, 407, 16, muted);
 }
 
 // Choose status messages for the detected process and latest acquisition.
