@@ -4,7 +4,7 @@
 
 namespace Arena
 {
-enum class SnapshotStatus;
+enum class ObservationStatus;
 enum class OBSERVATION_FRESHNESS;
 }
 
@@ -19,16 +19,16 @@ class Menu
 {
 public:
     // Use the supplied font, game state, and feature settings for the menu.
-    Menu(Font font, const Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features);
+    Menu(Font font, Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features);
     // Handle feature-toggle clicks when writes are available.
     void update(bool canWrite);
     // Render the menu for the current process and observation state.
-    void draw(const Arena::Cheat::TargetProcess& process, Arena::SnapshotStatus readStatus,
+    void draw(const Arena::Cheat::TargetProcess& process, Arena::ObservationStatus readStatus,
               Arena::OBSERVATION_FRESHNESS freshness, bool canWrite) const;
 
 private:
     // Show process detection, memory access, and snapshot freshness.
-    void drawHeader(const Arena::Cheat::TargetProcess& process, Arena::SnapshotStatus readStatus,
+    void drawHeader(const Arena::Cheat::TargetProcess& process, Arena::ObservationStatus readStatus,
                     Arena::OBSERVATION_FRESHNESS freshness, bool canWrite) const;
     // Show player health and its feature toggle.
     void drawHealth(bool detected, bool live, bool canWrite) const;

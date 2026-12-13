@@ -2,13 +2,13 @@
 
 #include "features/feature_manager.hpp"
 #include "game/game.hpp"
-#include "game/arena_game_snapshot.hpp"
+#include "game/arena_game_state.hpp"
 #include "process/process_manager.hpp"
 
 namespace
 {
 
-using Arena::SnapshotStatus;
+using Arena::ObservationStatus;
 using Arena::OBSERVATION_FRESHNESS;
 using Arena::Cheat::FEATURE_ID;
 using Arena::Cheat::TargetProcess;
@@ -47,19 +47,19 @@ void button(Font font, Rectangle bounds, const char* value, bool enabled, bool h
 }
 
 // Translate an acquisition status into text for the menu.
-const char* describe(Arena::SnapshotStatus status)
+const char* describe(Arena::ObservationStatus status)
 {
     switch (status)
     {
-    case Arena::SnapshotStatus::OK:
+    case Arena::ObservationStatus::OK:
         return "Reading live memory";
-    case Arena::SnapshotStatus::NOT_ATTACHED:
+    case Arena::ObservationStatus::NOT_ATTACHED:
         return "Memory attach unavailable";
-    case Arena::SnapshotStatus::ANCHOR_MISSING:
+    case Arena::ObservationStatus::ANCHOR_MISSING:
         return "Live anchor not found";
-    case Arena::SnapshotStatus::SIMULATION_UNBOUND:
+    case Arena::ObservationStatus::SIMULATION_UNBOUND:
         return "Simulation not yet published";
-    case Arena::SnapshotStatus::READ_FAILED:
+    case Arena::ObservationStatus::READ_FAILED:
         return "Memory read failed";
     }
     return "Memory status unknown";
@@ -96,7 +96,7 @@ void Menu::update(bool canWrite)
 }
 
 // Draw the status and feature cards, and show snapshot details when fresh.
-void Menu::draw(const TargetProcess& process, SnapshotStatus readStatus,
+void Menu::draw(const TargetProcess& process, ObservationStatus readStatus,
                 OBSERVATION_FRESHNESS freshness, bool canWrite) const
 {
     ClearBackground(background);
@@ -113,7 +113,7 @@ void Menu::draw(const TargetProcess& process, SnapshotStatus readStatus,
 }
 
 // Choose status messages for the detected process and latest acquisition.
-void Menu::drawHeader(const TargetProcess& process, SnapshotStatus readStatus,
+void Menu::drawHeader(const TargetProcess& process, ObservationStatus readStatus,
                       OBSERVATION_FRESHNESS freshness, bool canWrite) const
 {
     const bool detected = process.status == TARGET_STATUS::DETECTED;

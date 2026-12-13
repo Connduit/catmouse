@@ -1,8 +1,7 @@
 #include "game.hpp"
 
-#include "introspect.hpp"
+#include "memory/arena_game_layout.hpp"
 #include "memory/memory.hpp"
-#include "arena_world.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -22,52 +21,59 @@ namespace Arena::Cheat
 namespace
 {
 
-std::size_t memberOffset(const Simulation& simulation, const auto& member)
+std::uintptr_t findArenaGameState(const ProcessManager& process, const Memory& memory,
+                                  const SignatureConfig& signature)
 {
-    return reinterpret_cast<std::uintptr_t>(&member) -
-           reinterpret_cast<std::uintptr_t>(&simulation);
+    if (!signature.valid())
+        return 0;
+
+    for (const auto& module : process.moduleRanges())
+    {
+        const auto match = memory.findSignature(module, signature.bytes, signature.mask);
+        if (match == 0)
+        {
+            continue;
+        }
+
+        const auto pointerAddress = 
+            memory.resolveRelativeAddress(match, signature.displacementOffset);
+        if (!pointerAddress)
+        {
+            return 0;
+        }
+
+        std::uintptr_t stateAddress{};
+        if (memory.read(*pointerAddress, &stateAddress, sizeof(stateAddress)))
+        {
+            return stateAddress;
+        }
+    }
+    return 0;
 }
 
 } // namespace
 
-struct Game::SimulationOffsets
+BotStatistics summarizeBots(std::span<const ArenaGameBotMemory> bots)
 {
-    std::size_t player;
-    std::size_t weapon;
-    std::size_t bots;
-    std::size_t hitIndicator;
-};
-
-const Game::SimulationOffsets& Game::layout()
-{
-    static const SimulationOffsets offsets = []
-    {
-        const Simulation simulation;
-        return SimulationOffsets{
-            memberOffset(simulation, simulation.player()),
-            memberOffset(simulation, simulation.weapon()),
-            memberOffset(simulation, simulation.bots()),
-            Arena::Memory::hitIndicatorOffset(simulation),
-        };
-    }();
-    return offsets;
-}
-
-BotStatistics summarizeBots(std::span<const Bot> bots)
-{
-    BotStatistics result{};
-    result.total = static_cast<int>(bots.size());
-    result.states.reserve(bots.size());
+    BotStatistics results;
+    results.total = static_cast<int>(bots.size());
+    results.states.reserve(bots.size());
     for (const auto& bot : bots)
     {
-        result.states.push_back({bot.life.alive(), bot.position});
-        result.alive += bot.life.alive();
+        const bool alive = bot.life.health > 0;
+        results.alive += alive ? 1 : 0;
+        results.states.push_back({
+            .alive = alive,
+            .position = {bot.position.x, bot.position.y, bot.position.z},
+        });
     }
-    return result;
+    return results;
 }
 
 Game::Game(const std::filesystem::path& applicationDirectory)
-    : process_(applicationDirectory, L"ArenaGame.exe")
+    : process_(applicationDirectory, L"ArenaGame.exe"),
+      signaturePath_(applicationDirectory / "ArenaCheat.cfg"),
+      signature_(SignatureConfig::load(signaturePath_))
 {
 }
 
@@ -115,10 +121,46 @@ bool Game::attached() const
     return process_.attached();
 }
 
+bool Game::setSignature(std::string_view pattern, std::size_t displacementOffset)
+{
+    SignatureConfig candidate = signature_;
+    candidate.displacementOffset = displacementOffset;
+    if (!candidate.parsePattern(pattern))
+    {
+        return false;
+    }
+
+    signature_ = std::move(candidate);
+    worldAddress_ = 0;
+    state_.reset();
+    return true;
+}
+
+bool Game::saveSignature() const
+{
+    return signature_.save(signaturePath_);
+}
+
+void Game::resetSignature()
+{
+    signature_ = SignatureConfig{};
+    signature_.parsePattern(signature_.pattern);
+    worldAddress_ = 0;
+    state_.reset();
+}
+
+bool Game::saveSettings(bool espEnabled, bool snaplines, float speedMultiplier)
+{
+    signature_.espEnabled = espEnabled;
+    signature_.snaplines = snaplines;
+    signature_.speedMultiplier = speedMultiplier;
+    return signature_.save(signaturePath_);
+}
+
 void Game::clearBinding()
 {
     anchorAddress_ = 0;
-    simulationAddress_ = 0;
+    worldAddress_ = 0;
     sequence_ = 0;
     snapshot_.reset();
 }
@@ -201,7 +243,7 @@ ObservationResult Game::refresh()
     }
     if (anchor.simulationAddress == 0)
     {
-        simulationAddress_ = 0;
+        worldAddress_ = 0;
         result.status = ObservationStatus::SIMULATION_UNBOUND;
         return result;
     }
@@ -210,7 +252,7 @@ ObservationResult Game::refresh()
         result.status = ObservationStatus::READ_FAILED;
         return result;
     }
-    simulationAddress_ = anchor.simulationAddress;
+    worldAddress_ = anchor.simulationAddress;
 
     const std::uintptr_t simBase = anchor.simulationAddress;
     const auto& offsets = layout();
@@ -256,8 +298,8 @@ ObservationResult Game::refresh()
 
 bool Game::writeField(std::size_t offset, const void* value, std::size_t size) const
 {
-    return process_.writable() && simulationAddress_ != 0 &&
-           Memory(process_).write(simulationAddress_ + offset, value, size);
+    return process_.writable() && worldAddress_ != 0 &&
+           Memory(process_).write(worldAddress_ + offset, value, size);
 }
 
 bool Game::writePlayerHealth(int health) const

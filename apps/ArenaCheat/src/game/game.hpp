@@ -61,6 +61,10 @@ public:
     {
         return signature_.snaplines;
     }
+    float speedMultiplier() const
+    {
+        return signature_.speedMultiplier;
+    }
     bool saveSettings(bool espEnabled, bool snaplines, float speedMultiplier);
     static int maximumHealth();
     static int magazineCapacity();
