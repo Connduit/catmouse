@@ -114,4 +114,19 @@ Finding checkHeartbeat(const GameplayTelemetry& sample)
     return {sample.heartbeatSeen ? CHECK_STATE::NORMAL : CHECK_STATE::UNAVAILABLE};
 }
 
+Finding checkTelemetryContinuity(const GameplayTelemetry& sample,
+                                 std::optional<long long> previousTimestamp)
+{
+    if (!previousTimestamp)
+    {
+        return {CHECK_STATE::BASELINE};
+    }
+    if (sample.timestamp <= *previousTimestamp)
+    {
+        return {CHECK_STATE::SUSPICIOUS, "strictly increasing gameplay telemetry timestamps",
+                std::to_string(sample.timestamp), "Gameplay telemetry was replayed or did not advance"};
+    }
+    return {CHECK_STATE::NORMAL};
+}
+
 } // namespace Arena

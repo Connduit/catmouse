@@ -64,5 +64,7 @@ ModuleSet systemModuleRoots();
 Finding checkHealth(const GameplayTelemetry& sample);
 Finding checkAmmo(const GameplayTelemetry& sample);
 Finding checkHeartbeat(const GameplayTelemetry& sample);
+Finding checkTelemetryContinuity(const GameplayTelemetry& sample,
+                                 std::optional<long long> previousTimestamp);
 
 } // namespace Arena
