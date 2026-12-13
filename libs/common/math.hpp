@@ -25,6 +25,13 @@ struct Vec3
     }
 };
 
+inline Vec3 calculateAngle(Vec3 origin, Vec3 target)
+{
+    const Vec3 offset = target - origin;
+    const float horizontalDistance = std::sqrt(offset.x * offset.x + offset.z * offset.z);
+    return {std::atan2(offset.x, -offset.z), std::atan2(offset.y, horizontalDistance), 0.0f};
+}
+
 struct Box
 {
     Vec3 min, max;

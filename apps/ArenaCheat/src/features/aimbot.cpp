@@ -11,6 +11,11 @@ void applyAimbot(const Game& reader)
     {
         return;
     }
+
+    // TODO: getNearestPlayer();
+
+    // TODO: calculateAngle(pos1, pos2);
+
     reader.writeYawPitchRoll(0.0f, 0.0f, 0.0f);
 }
 
