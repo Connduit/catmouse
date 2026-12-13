@@ -217,7 +217,7 @@ manually in a disassembler.""",
     print("C++ pattern:")
     print(f"constexpr std::array<std::uint8_t, "
           f"{len(pattern)}> signature{{")
-    print("    " + ", ".join(f"0x{byte:02X}" for byte in pattern) + "}};")
+    print("    " + ", ".join(f"0x{byte:02X}" for byte in pattern) + "};")
     print(f'constexpr std::string_view mask{{"{mask}"}};')
     return 0
 
