@@ -198,7 +198,7 @@ void Watch::update(double now)
                               : Arena::Finding{});
         if (sample)
         {
-            report(LIFECYCLE, Arena::checkTelemtryContinuity(*sample, lastTelemetryTimestamp_));
+            report(LIFECYCLE, Arena::checkTelemetryContinuity(*sample, lastTelemetryTimestamp_));
             lastTelemetryTimestamp_ = sample->timestamp;
         }
     }

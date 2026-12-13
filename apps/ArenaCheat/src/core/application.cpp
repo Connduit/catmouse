@@ -1,6 +1,7 @@
 #include "application.hpp"
 
 #include "diagnostics/session_log.hpp"
+#include "esp/overlay.hpp"
 #include "features/feature_manager.hpp"
 #include "game/game.hpp"
 #include "gui/menu.hpp"
@@ -69,9 +70,10 @@ int runApplication()
     Game game(directory);
     FeatureManager features(log);
     Menu menu(window.font(), game, features);
+    EspOverlay esp;
 
     TargetProcess process;
-    auto readStatus = SnapshotStatus::NOT_ATTACHED;
+    auto observationStatus = ObservationStatus::NOT_ATTACHED;
     double nextScan = 0.0;
     while (!WindowShouldClose())
     {
@@ -79,20 +81,21 @@ int runApplication()
         if (now >= nextScan)
         {
             process = game.scan();
-            readStatus = game.observe(process);
-            if (game.canWrite())
-            {
-                features.update(game);
-            }
-            log.observe(process.status, process.pid, readStatus);
+            observationStatus = game.observe(process);
+            log.observe(process.status, process.pid, observationStatus);
             nextScan = now + 0.5;
         }
 
         const auto freshness = game.freshnessAt();
         const bool canWrite = game.canWrite();
+        if (game.canWrite())
+        {
+            features.update(game);
+        }
         menu.update(canWrite);
+        esp.update(process, game.state(), game.espEnabled(), game.snaplinesEnabled());
         BeginDrawing();
-        menu.draw(process, readStatus, freshness, canWrite);
+        menu.draw(process, observationStatus, freshness, canWrite);
         EndDrawing();
     }
     return 0;

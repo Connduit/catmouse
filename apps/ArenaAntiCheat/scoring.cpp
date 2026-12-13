@@ -62,7 +62,8 @@ void EvidenceScorer::reset()
 void EvidenceScorer::observe(EVIDENCE_KIND kind, std::string reason)
 {
     score_ = std::min(100u, score_ + strength(kind));
-    confidence_ = std::min(100u, std::max(confidence_, quality(kind)) + (evidenceKinds_ > 0 ? 5u : 0u));
+    confidence_ = std::min(100u, std::max(confidence_, quality(kind)) + 
+                                      (evidenceKinds_ > 0 ? 5u : 0u));
     if (std::ranges::find(kinds_, kind) == kinds_.end())
     {
         kinds_.push_back(kind);
