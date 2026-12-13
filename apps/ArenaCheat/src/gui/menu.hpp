@@ -51,7 +51,7 @@ private:
     void drawToggle(Rectangle bounds, bool on, bool canWrite) const;
 
     Font font_;
-    const Arena::Cheat::Game& game_;
+    Arena::Cheat::Game& game_;
     Arena::Cheat::FeatureManager& features_;
     bool settings_{};
     bool editingSignature_{true};
