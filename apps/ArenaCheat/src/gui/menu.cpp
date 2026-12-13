@@ -99,6 +99,10 @@ void Menu::update(bool canWrite)
             settings_ = false;
             SetExitKey(KEY_ESCAPE);
         }
+        // TODO: Add field focus, text entry, and Backspace for offline preview settings.
+        // TODO: Add Save and Reset for offline preview preferences.
+        // TODO: Add overlay, snapline, and speed controls for replay or synthetic data.
+        // Live signature settings are unavailable in this panel.
         return;
     }
     if (IsKeyPressed(KEY_F2) || (clicked && CheckCollisionPointRec(mouse, settingsButton)))
