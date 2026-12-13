@@ -10,6 +10,7 @@ enum class FEATURE_ID
     INFINITE_HEALTH,
     INFINITE_AMMO,
     AIMBOT,
+    SPEED,
     COUNT
 };
 

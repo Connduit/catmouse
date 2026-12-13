@@ -24,6 +24,17 @@ constexpr Color accent{125, 225, 189, 255};
 constexpr Rectangle healthButton{350, 175, 88, 38};
 constexpr Rectangle ammoButton{350, 253, 88, 38};
 constexpr Rectangle aimbotButton{350, 331, 88, 38};
+constexpr Rectangle speedButton{350, 409, 88, 38};
+constexpr Rectangle settingsButton{350, 550, 88, 38};
+
+constexpr Rectangle signatureField{25, 112, 428, 50};
+constexpr Rectangle offsetField{25, 207, 180, 50};
+constexpr Rectangle speedField{25, 272, 180, 50};
+constexpr Rectangle espToggle{330, 207, 100, 50};
+constexpr Rectangle snaplineToggle{340, 207, 110, 50};
+constexpr Rectangle saveButton{25, 350, 120, 42};
+constexpr Rectangle resetButton{160, 350, 120, 42};
+constexpr Rectangle closeButton{295, 350, 120, 42};
 
 constexpr float radToDeg = 180.0f / 3.14159265f;
 
@@ -55,10 +66,8 @@ const char* describe(Arena::ObservationStatus status)
         return "Reading live memory";
     case Arena::ObservationStatus::NOT_ATTACHED:
         return "Memory attach unavailable";
-    case Arena::ObservationStatus::ANCHOR_MISSING:
-        return "Live anchor not found";
-    case Arena::ObservationStatus::SIMULATION_UNBOUND:
-        return "Simulation not yet published";
+    case Arena::ObservationStatus::STATE_NOT_FOUND:
+        return "Game state signature not found";
     case Arena::ObservationStatus::READ_FAILED:
         return "Memory read failed";
     }
@@ -68,8 +77,13 @@ const char* describe(Arena::ObservationStatus status)
 } // namespace
 
 // Store the font and borrow the game and feature manager from the application.
-Menu::Menu(Font font, const Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features)
-    : font_(font), game_(game), features_(features)
+Menu::Menu(Font font, Arena::Cheat::Game& game, Arena::Cheat::FeatureManager& features)
+    : font_(font), game_(game), features_(features),
+      signatureInput_(game.signaturePattern()),
+      offsetInput_(std::to_string(game.signatureDisplacementOffset())),
+      speedInput_(std::to_string(game.speedMultiplier())),
+      espEnabled_(game.espEnabled()),
+      snaplinesEnabled_(game.snaplinesEnabled())
 {
 }
 
@@ -92,6 +106,10 @@ void Menu::update(bool canWrite)
     if (CheckCollisionPointRec(mouse, aimbotButton))
     {
         features_.toggle(FEATURE_ID::AIMBOT);
+    }
+    if (CheckCollisionPointRec(mouse, speedButton))
+    {
+        features_.toggle(FEATURE_ID::SPEED);
     }
 }
 
