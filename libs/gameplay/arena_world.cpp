@@ -19,7 +19,18 @@ float worldDistance(const auto& solids, Vec3 origin, Vec3 direction, float range
 
 } // namespace
 
-TickEvents Simulation::tick(const Command& command)
+void ArenaWorld::reset()
+{
+    player_ = Player{};
+    weapon_ = Weapon{};
+    bots_ = {
+        Bot{{0, 0, -6}, 0}, Bot{{-7, 0, -4}, 0},
+        Bot{{5, 0, -9}, 3}, Bot{{-6, 0, 2}, 2}};
+    hitIndicator_ = 0;
+    gameplayLedger_ = {};
+}
+
+TickEvents ArenaWorld::tick(const Command& command)
 {
     TickEvents events;
     constexpr float dt = static_cast<float>(tickSeconds);
@@ -57,7 +68,9 @@ TickEvents Simulation::tick(const Command& command)
     {
         gameplayLedger_.rounds = std::max(0, gameplayLedger_.rounds - 1);
         events.shot = true;
-        events.hit = firePlayerShot();
+        const auto shot = firePlayerShot();
+        events.hit = shot.hit;
+        events.botDefeated = shot.defeated;
     }
     for (Bot& bot : bots_)
     {
@@ -66,7 +79,7 @@ TickEvents Simulation::tick(const Command& command)
     return events;
 }
 
-bool Simulation::firePlayerShot()
+ArenaWorld::ShotResult ArenaWorld::firePlayerShot()
 {
     const Vec3 origin = player_.eye();
     const Vec3 direction = player_.aim();
@@ -89,11 +102,12 @@ bool Simulation::firePlayerShot()
     {
         target->life.damage(Weapon::damage);
         hitIndicator_ = 0.16f;
+        return {.hit = true, .defeated = !target->life.alive()};
     }
-    return target != nullptr;
+    return {};
 }
 
-bool Simulation::visibleFromPlayer(const Bot& bot) const
+bool ArenaWorld::visibleFromPlayer(const Bot& bot) const
 {
     if (!bot.life.alive())
     {
@@ -106,7 +120,7 @@ bool Simulation::visibleFromPlayer(const Bot& bot) const
            worldDistance(solids_, eye, offset * (1.0f / distance), distance) >= distance;
 }
 
-void Simulation::attackPlayer(Bot& bot)
+void ArenaWorld::attackPlayer(Bot& bot)
 {
     if (!player_.life.alive() || !bot.life.alive() || bot.cooldown > 0)
     {
