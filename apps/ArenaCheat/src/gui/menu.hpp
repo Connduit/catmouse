@@ -2,6 +2,8 @@
 
 #include <raylib.h>
 
+#include <string>
+
 namespace Arena
 {
 enum class ObservationStatus;
@@ -27,7 +29,7 @@ public:
               Arena::OBSERVATION_FRESHNESS freshness, bool canWrite) const;
 
 private:
-    // Show process detection, memory access, and snapshot freshness.
+    // Show process detection, memory access, and state freshness.
     void drawHeader(const Arena::Cheat::TargetProcess& process, Arena::ObservationStatus observationStatus,
                     Arena::OBSERVATION_FRESHNESS freshness, bool canWrite) const;
     // Show player health and its feature toggle.
@@ -59,5 +61,4 @@ private:
     std::string settingsMessage_;
     bool espEnabled_{};
     bool snaplinesEnabled_{};
-
 };
