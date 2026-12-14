@@ -1,32 +1,20 @@
 #pragma once
 
-#include "config.hpp"
-#include "match.hpp"
-
-#include <raylib.h>
+#include "player.hpp"
 
 namespace Arena
 {
 
-enum class MenuAction
+class InputBuffer
 {
-    None,
-    StartGame,
-    ResumeGame,
-    RestartGame,
-    OpenSettings,
-    MainMenu,
-    Back,
-    Quit
-};
+public:
+    Vec3 sample(float mouseSensitivity, bool invertMouseY, bool enabled);
+    Command consume();
+    void clear();
 
-MenuAction updateMainMenu();
-MenuAction updatePauseMenu();
-MenuAction updateResults();
-MenuAction updateSettings(ArenaConfig& config);
-void drawMainMenu(Font font);
-void drawPauseMenu(Font font);
-void drawResults(Font font, MatchOutcome outcome, unsigned kills);
-void drawSettings(Font font, const ArenaConfig& config);
+private:
+    Command pending_;
+    bool firePressed_{};
+};
 
 } // namespace Arena
