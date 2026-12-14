@@ -2,18 +2,20 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <string>
 
 namespace Arena::Cheat
 {
+
 namespace
 {
+
 constexpr char windowClassName[] = "ArenaCheatEspOverlay";
 constexpr float fieldOfViewDegrees = 70.0f;
 constexpr float eyeHeight = 1.55f;
 constexpr float botRadius = 0.42f;
 constexpr float botHeight = 1.65f;
+constexpr float pi = 3.14159265358979323846f;
 constexpr COLORREF transparentColor = RGB(1, 2, 3);
 
 struct ProjectedPoint
@@ -65,16 +67,16 @@ bool projectPoint(Vec3 point, const Arena::PlayerState& player, int width, int h
     const Vec3 relative = point - camera;
     const float viewX = relative.x * right.x + relative.y * right.y + relative.z * right.z;
     const float viewY = relative.x * up.x + relative.y * up.y + relative.z * up.z;
-    const float depth = 
+    const float depth =
         relative.x * forward.x + relative.y * forward.y + relative.z * forward.z;
     if (depth <= 0.01f)
     {
         return false;
     }
 
-    const float focalLength = 
+    const float focalLength =
         static_cast<float>(height) /
-        (2.0f * std::tan(fieldOfViewDegrees * std::numbers::pi / 360.0f));
+        (2.0f * std::tan(fieldOfViewDegrees * pi / 360.0f));
     result = {
         static_cast<float>(width) * 0.5f + viewX * focalLength / depth,
         static_cast<float>(height) * 0.5f - viewY * focalLength / depth,
@@ -123,13 +125,13 @@ std::optional<EspOverlay::Box> projectBot(const Arena::BotState& bot,
     box.right = (std::min)(width, box.right);
     box.bottom = (std::min)(height, box.bottom);
     return box;
-}                                
+}
 
 } // namespace
 
 EspOverlay::EspOverlay()
 {
-    const HINSTANCE instance = GetModuleHandleA(nullptr);
+    const HINSTANCE instance = GetModuleHandleW(nullptr);
     WNDCLASSA windowClass{};
     windowClass.hInstance = instance;
     windowClass.lpfnWndProc = &EspOverlay::windowProcedure;
@@ -163,9 +165,8 @@ EspOverlay::~EspOverlay()
     }
 }
 
-
-void EspOverlay::update(const TargetProcess &process, 
-                        const std::optional<ArenaGameState> &state, bool enabled,
+void EspOverlay::update(const TargetProcess& process,
+                        const std::optional<ArenaGameState>& state, bool enabled,
                         bool showSnaplines)
 {
     if (!window_ || !enabled || process.status != TARGET_STATUS::DETECTED || !state)
@@ -223,13 +224,13 @@ void EspOverlay::hide()
 }
 
 LRESULT CALLBACK EspOverlay::windowProcedure(HWND window, UINT message, WPARAM wParam,
-                                            LPARAM lParam)
+                                             LPARAM lParam)
 {
     EspOverlay* overlay =
         reinterpret_cast<EspOverlay*>(GetWindowLongPtrW(window, GWLP_USERDATA));
     if (message == WM_NCCREATE)
     {
-        const auto* create = reinterpret_cast<const CREATESTRUCTA*>(lParam);
+        const auto* create = reinterpret_cast<const CREATESTRUCTW*>(lParam);
         overlay = static_cast<EspOverlay*>(create->lpCreateParams);
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(overlay));
     }
@@ -245,7 +246,7 @@ LRESULT CALLBACK EspOverlay::windowProcedure(HWND window, UINT message, WPARAM w
     {
         return 1;
     }
-    return DefWindowProcA(window, message, wParam, lParam);
+    return DefWindowProcW(window, message, wParam, lParam);
 }
 
 void EspOverlay::draw(HDC deviceContext) const
