@@ -18,8 +18,9 @@ std::uintptr_t findArenaGameState(const ProcessManager& process, const Memory& m
                                   const SignatureConfig& signature)
 {
     if (!signature.valid())
+    {
         return 0;
-
+    }
     for (const auto& module : process.moduleRanges())
     {
         const auto match = memory.findSignature(module, signature.bytes, signature.mask);
@@ -28,7 +29,7 @@ std::uintptr_t findArenaGameState(const ProcessManager& process, const Memory& m
             continue;
         }
 
-        const auto pointerAddress = 
+        const auto pointerAddress =
             memory.resolveRelativeAddress(match, signature.displacementOffset);
         if (!pointerAddress)
         {
@@ -122,7 +123,6 @@ bool Game::setSignature(std::string_view pattern, std::size_t displacementOffset
     {
         return false;
     }
-
     signature_ = std::move(candidate);
     worldAddress_ = 0;
     state_.reset();
@@ -183,7 +183,6 @@ ObservationResult Game::refresh()
     {
         worldAddress_ = findArenaGameState(process_, memory, signature_);
     }
-
     if (worldAddress_ == 0)
     {
         result.status = ObservationStatus::STATE_NOT_FOUND;
@@ -221,8 +220,8 @@ ObservationResult Game::refresh()
     const auto observedAt = ObservationMetadata::Clock::now();
     result.state = ArenaGameState{
         .player = {player.life.health, player.life.health > 0, player.life.respawnTime,
-                   {player.position.x, player.position.y, player.position.z}, 
-                   {player.velocity.x, player.velocity.y, player.velocity.z}, 
+                   {player.position.x, player.position.y, player.position.z},
+                   {player.velocity.x, player.velocity.y, player.velocity.z},
                    player.yaw, player.pitch,
                    player.roll, hitIndicator},
         .weapon = {weapon.rounds, weapon.reserve, weapon.cooldown, weapon.reloadTime},
@@ -243,35 +242,35 @@ bool Game::writeField(std::size_t offset, const void* value, std::size_t size) c
 bool Game::writePlayerHealth(int health) const
 {
     static const auto offset = arenaGameOffsets().player +
-                               offsetof(ArenaGamePlayerMemory, life) + 
+                               offsetof(ArenaGamePlayerMemory, life) +
                                offsetof(ArenaGameVitalityMemory, health);
     return writeField(offset, &health, sizeof(health));
 }
 
 bool Game::writeWeaponRounds(int rounds) const
 {
-    static const auto offset = arenaGameOffsets().weapon + 
+    static const auto offset = arenaGameOffsets().weapon +
                                offsetof(ArenaGameWeaponMemory, rounds);
     return writeField(offset, &rounds, sizeof(rounds));
 }
 
 bool Game::writeWeaponReserve(int reserve) const
 {
-    static const auto offset = arenaGameOffsets().weapon + 
+    static const auto offset = arenaGameOffsets().weapon +
                                offsetof(ArenaGameWeaponMemory, reserve);
     return writeField(offset, &reserve, sizeof(reserve));
 }
 
 bool Game::writeWeaponReloadTime(float time) const
 {
-    static const auto offset = arenaGameOffsets().weapon + 
+    static const auto offset = arenaGameOffsets().weapon +
                                offsetof(ArenaGameWeaponMemory, reloadTime);
     return writeField(offset, &time, sizeof(time));
 }
 
 bool Game::writePlayerVelocity(Vec3 velocity) const
 {
-    static const auto offset = arenaGameOffsets().player + 
+    static const auto offset = arenaGameOffsets().player +
                                offsetof(ArenaGamePlayerMemory, velocity);
     const ArenaGameVec3Memory remoteVelocity{velocity.x, velocity.y, velocity.z};
     return writeField(offset, &remoteVelocity, sizeof(remoteVelocity));
@@ -293,7 +292,6 @@ int Game::maximumHealth()
 int Game::magazineCapacity()
 {
     return 12;
-    //return Weapon::capacity;
 }
 
 int Game::defaultReserve()
