@@ -99,7 +99,8 @@ void Menu::update(bool canWrite)
             settings_ = false;
             return;
         }
-        if (IsMouseButtonPressedUSE_BUTTON_LEFT))
+
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
             const auto mouse = GetMousePosition();
             editingSignature_ = CheckCollisionPointRec(mouse, signatureField);
@@ -165,11 +166,11 @@ void Menu::update(bool canWrite)
                 settings_ = false;
             }
         }
+
         if (IsKeyPressed(KEY_BACKSPACE))
         {
-            std::string &input = editingSignature_ ? signatureInput_
-                                 : editingSpeed_   ? speedInput_
-                                                   : offsetInput_;
+            std::string& input = editingSignature_ ? signatureInput_
+                                                    : editingSpeed_ ? speedInput_ : offsetInput_;
             if (!input.empty())
             {
                 input.pop_back();
@@ -179,9 +180,8 @@ void Menu::update(bool canWrite)
         {
             if (character >= 32 && character <= 126)
             {
-                std::string &input = editingSignature_ ? signatureInput_
-                                     : editingSpeed_   ? speedInput_
-                                                       : offsetInput_;
+                std::string& input = editingSignature_ ? signatureInput_
+                                                        : editingSpeed_ ? speedInput_ : offsetInput_;
                 if (input.size() < 256)
                 {
                     input.push_back(static_cast<char>(character));
@@ -206,7 +206,6 @@ void Menu::update(bool canWrite)
     {
         return;
     }
-
     const Vector2 mouse = GetMousePosition();
     if (CheckCollisionPointRec(mouse, healthButton))
     {
@@ -235,6 +234,7 @@ void Menu::draw(const TargetProcess& process, ObservationStatus observationStatu
         drawSettings();
         return;
     }
+
     ClearBackground(background);
     const bool detected = process.status == TARGET_STATUS::DETECTED;
     const bool live = freshness == OBSERVATION_FRESHNESS::VALID;
@@ -261,10 +261,10 @@ void Menu::drawSettings() const
     label(font_, "RIP-relative displacement offset", 25, 177, 17, muted);
     DrawRectangleRounded(offsetField, 0.12f, 8, panel);
     label(font_, offsetInput_.c_str(), 38, 223, 18,
-          !editingSignature_ && !editingSpeed_ ? text : muted);
-    label(font_, "Speed multiplier", speedField.x, speedField.y - 14, 17, muted);
+          editingSignature_ ? muted : text);
+    label(font_, "Speed multiplier", 230, 270, 17, muted);
     DrawRectangleRounded(speedField, 0.12f, 8, panel);
-    label(font_, speedInput_.c_str(), speedField.x + 13, speedField.y + 16, 18,
+    label(font_, speedInput_.c_str(), 243, 288, 18,
           editingSpeed_ ? text : muted);
     button(font_, espToggle, espEnabled_ ? "ESP On" : "ESP Off", true, espEnabled_);
     button(font_, snaplineToggle, snaplinesEnabled_ ? "Lines On" : "Lines Off", true,
@@ -272,15 +272,14 @@ void Menu::drawSettings() const
     button(font_, saveButton, "Save", true, false);
     button(font_, resetButton, "Reset", true, false);
     button(font_, closeButton, "Close", true, false);
-    label(font_, settingsMessage_.c_str(), 25, 396, 16, accent);
-    label(font_, "Press Escape or click Close to leave settings", 25, 420, 16, muted);
+    label(font_, settingsMessage_.c_str(), 25, 370, 16, accent);
+    label(font_, "Press F2 or Escape to leave settings", 25, 410, 16, muted);
 }
 
 void Menu::drawSettingsButton() const
 {
     button(font_, settingsButton, "Settings", true, false);
 }
-
 
 // Choose status messages for the detected process and latest acquisition.
 void Menu::drawHeader(const TargetProcess& process, ObservationStatus observationStatus,
@@ -319,7 +318,7 @@ void Menu::drawHeader(const TargetProcess& process, ObservationStatus observatio
     DrawLine(25, 151, 453, 151, outline);
 }
 
-// Show current and maximum health when the snapshot is valid.
+// Show current and maximum health when the state is valid.
 void Menu::drawHealth(bool detected, bool live, bool canWrite) const
 {
     const char* value = detected ? "HP live read pending" : "HP unavailable";
@@ -332,7 +331,7 @@ void Menu::drawHealth(bool detected, bool live, bool canWrite) const
     drawToggle(healthButton, features_.enabled(FEATURE_ID::INFINITE_HEALTH), canWrite);
 }
 
-// Show magazine rounds, capacity, and reserve rounds from a valid snapshot.
+// Show magazine rounds, capacity, and reserve rounds from valid state.
 void Menu::drawAmmunition(bool detected, bool live, bool canWrite) const
 {
     const char* value = detected ? "Ammo live read pending" : "Ammo unavailable";
@@ -361,7 +360,7 @@ void Menu::drawAimbot(bool detected, bool live, bool canWrite) const
 // Show the movement speed feature and its current availability.
 void Menu::drawSpeed(bool detected, bool live, bool canWrite) const
 {
-    const char* value = 
+    const char* value =
         detected ? TextFormat("%.1fx movement speed", game_.speedMultiplier())
                  : "Speed unavailable";
     if (!live)
@@ -379,9 +378,9 @@ void Menu::drawState() const
     const auto& player = state.player;
     const auto& pos = player.position;
     label(font_, TextFormat("Pos %+.2f  %+.2f  %+.2f", pos.x, pos.y, pos.z),
-          25, 400, 16, muted);
+          25, 478, 16, muted);
     label(font_, TextFormat("Yaw %+.1f  Pitch %+.1f  Roll %+.1f  Bots %d / %d", player.yaw * radToDeg, player.pitch * radToDeg, player.roll * radToDeg, state.bots.alive, state.bots.total),
-          25, 422, 16, muted);
+          25, 500, 16, muted);
 }
 
 // Lay out the title and value inside a rounded panel.
