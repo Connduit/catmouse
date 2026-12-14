@@ -1,5 +1,6 @@
 #include "anti_cheat_status.hpp"
 #include "integrity.hpp"
+#include "scoring.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -18,6 +19,17 @@ void expect(bool condition, std::string_view description)
 
 int main()
 {
+    Arena::anticheat::EvidenceScorer scorer;
+    scorer.observeBehaviorWindow(true, "Suspicious aim window");
+    expect(scorer.current().score == 15 && scorer.current().confidence == 55,
+           "Behavior evidence scoring");
+    scorer.observe(Arena::anticheat::EVIDENCE_KIND::RUNTIME, "Executable memory changed");
+    expect(scorer.current().score == 75 && scorer.current().integrityFailures == 1 &&
+               scorer.current().confidence == 95,
+           "Independent integrity evidence scoring");
+    scorer.observeCleanWindow();
+    expect(scorer.current().score == 73, "Clean windows reduce accumulated suspicion");
+
     const auto directory = fs::path("integrity-fixture");
     fs::create_directories(directory);
     const auto game = directory / "ArenaGame.fixture";
