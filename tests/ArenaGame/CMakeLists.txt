@@ -1,7 +1,7 @@
-add_executable(arena_tests gameplay_tests.cpp)
-arena_stage_runtime(arena_tests)
-target_link_libraries(arena_tests PRIVATE arena_sim)
-add_test(NAME arena_simulation COMMAND arena_tests)
+add_executable(arena_gameplay_tests gameplay_tests.cpp)
+arena_stage_runtime(arena_gameplay_tests)
+target_link_libraries(arena_gameplay_tests PRIVATE arena_gameplay)
+add_test(NAME arena_gameplay COMMAND arena_gameplay_tests)
 
-set_tests_properties(arena_simulation PROPERTIES
+set_tests_properties(arena_gameplay PROPERTIES
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${arena_output_dir}/bin")
