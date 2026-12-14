@@ -15,18 +15,18 @@ void check(bool condition, std::string_view message)
     }
 }
 
-void tick(Simulation& simulation, int count, const Command& command = {})
+void tick(ArenaWorld& world, int count, const Command& command = {})
 {
     for (int step = 0; step < count; ++step)
     {
-        simulation.tick(command);
+        world.tick(command);
     }
 }
 
 int main()
 {
-    Simulation walk;
-    Simulation sprint;
+    ArenaWorld walk;
+    ArenaWorld sprint;
     tick(walk, 60, {.forward = 1});
     tick(sprint, 60, {.forward = 1, .sprint = true});
     check(sprint.player().position.z < walk.player().position.z, "Sprint should outrun walking");
@@ -40,7 +40,7 @@ int main()
     tick(walk, 480, {.forward = -1, .sprint = true});
     check(std::abs(walk.player().position.z - 13.67f) < 0.001f, "Back wall should stop the player");
 
-    Simulation shooting;
+    ArenaWorld shooting;
     check(shooting.visibleFromPlayer(shooting.bots()[0]), "Open sightline must be reported");
     const auto hit = shooting.tick({.fire = true});
     check(hit.shot && hit.hit, "An actual hitscan hit must report both events");
@@ -55,7 +55,7 @@ int main()
     tick(shooting, 240);
     check(shooting.bots()[0].life.health == 100, "Bot should respawn at full health");
 
-    Simulation cover;
+    ArenaWorld cover;
     tick(cover, 53, {.strafe = -1});
     tick(cover, 500, {.forward = 1});
     check(std::abs(cover.player().position.z - 1.33f) < 0.001f, "Obstacle should stop movement");
@@ -65,7 +65,7 @@ int main()
     check(cover.bots()[0].life.health == 100 && cover.weapon().rounds == 11,
           "Obstacle should occlude the target while the shot spends ammunition");
 
-    Simulation respawn;
+    ArenaWorld respawn;
     tick(respawn, 185, {.forward = 1, .sprint = true});
     // Stand still inside enemy range and observe death followed by a reset.
     for (int step = 0; respawn.player().life.alive() && step < 2400; ++step)
@@ -77,4 +77,10 @@ int main()
     check(respawn.player().life.health == 100 && respawn.player().position.z == 10 &&
               respawn.weapon().rounds == Weapon::capacity,
           "Player should respawn with default state");
+
+    respawn.tick({.forward = 1, .fire = true});
+    respawn.reset();
+    check(respawn.player().position.z == 10 && respawn.player().life.health == 100 &&
+              respawn.weapon().rounds == Weapon::capacity && respawn.bots()[2].position.x == 5,
+          "Reset should restore the complete default session");
 }
