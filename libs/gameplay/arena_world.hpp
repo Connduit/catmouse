@@ -17,13 +17,14 @@ struct GameplayLedger
 
 struct TickEvents
 {
-    bool shot{}, hit{}, respawned{};
+    bool shot{}, hit{}, botDefeated{}, respawned{};
 };
 
-class Simulation
+class ArenaWorld
 {
 public:
     static constexpr double tickSeconds = 1.0 / 120.0;
+    void reset();
     TickEvents tick(const Command& command);
     bool visibleFromPlayer(const Bot& bot) const;
 
@@ -56,7 +57,13 @@ private:
 #ifdef ARENAGAME_ENABLE_MEMORY_READER_ACCESS
     friend class Memory;
 #endif
-    bool firePlayerShot();
+    struct ShotResult
+    {
+        bool hit{};
+        bool defeated{};
+    };
+
+    ShotResult firePlayerShot();
     void attackPlayer(Bot& bot);
 
     Player player_;
