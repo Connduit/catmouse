@@ -20,7 +20,7 @@ void expect(bool ok, const char* message)
     }
 }
 
-GameplayTelemetry report(const Simulation& game)
+GameplayTelemetry report(const ArenaWorld& game)
 {
     const auto& ledger = game.gameplayLedger();
     return {unixMilliseconds(), game.player().life.health, game.weapon().rounds,
@@ -59,7 +59,7 @@ int main(int, char** argv)
                    .finding.state == SUSPICIOUS,
            "Lookalike system root");
 
-    Simulation game;
+    ArenaWorld game;
     bool sawDamage = false, sawShot = false, sawReload = false, sawRespawn = false;
     auto previous = report(game);
     for (int i = 0; i < 6000; ++i)
@@ -99,6 +99,12 @@ int main(int, char** argv)
     expect(checkHeartbeat(sample).state == NORMAL, "Heartbeat observed");
     ++sample.heartbeatLosses;
     expect(checkHeartbeat(sample).state == SUSPICIOUS, "Game observed heartbeat loss");
+    expect(checkTelemetryContinuity(sample, std::nullopt).state == BASELINE,
+           "First gameplay telemetry timestamp");
+    expect(checkTelemetryContinuity(sample, sample.timestamp - 1).state == NORMAL,
+           "Advancing gameplay telemetry timestamp");
+    expect(checkTelemetryContinuity(sample, sample.timestamp).state == SUSPICIOUS,
+           "Repeated gameplay telemetry timestamp");
     expect(!freshTelemetry(1000, 4000) && !freshTelemetry(5000, 4000), "Stale and future telemetry");
     const std::filesystem::path path = "runtime-check-test.telemetry";
     sample.timestamp = unixMilliseconds();
