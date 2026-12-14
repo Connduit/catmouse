@@ -97,7 +97,14 @@ Launch from the repository root using the paths for your build.
 | Release ArenaGame | `.\build\Release\bin\ArenaGame.exe` |
 | Release ArenaCheat | `.\build\Release\bin\ArenaCheat.exe` |
 
-ArenaGame runs on its own. Open ArenaCheat to monitor a running ArenaGame in the Live Game view.
+ArenaGame starts at a main menu. Choose **Start Game** to enter the arena,
+**Settings** to change input and telemetry preferences, or **Quit** to close.
+Open ArenaCheat separately to monitor a running ArenaGame in the Live Game view.
+
+Each match lasts five minutes. Reach 100 bot kills before the timer expires to
+win; otherwise the match ends in defeat. The in-game HUD shows the current kill
+count and remaining time. The results screen allows starting another match,
+returning to the main menu, or quitting.
 
 ## Controls
 
@@ -109,13 +116,41 @@ ArenaGame runs on its own. Open ArenaCheat to monitor a running ArenaGame in the
 | Space | Jump |
 | Left mouse button | Fire, or hold for repeated shots |
 | R | Reload |
-| Esc | Quit |
+| F3 | Toggle collision and visibility debug geometry |
+| F5 | Reset the current session |
+| F10 | Open the in-game pause menu |
+| Esc | Open the in-game pause menu |
 
-The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an empty magazine starts a reload if reserve rounds are available. The crosshair flashes green on a hit. The debug display shows render FPS, player position and velocity, view angles in degrees, and live/total actor count (player and bots).
+The HUD shows health, magazine rounds, reserve rounds, and a top-down radar.
+The radar shows the player in blue and arena obstacles in gray. Enemy contacts
+are hidden during normal play; enable the `F3` debug view to show them for
+testing. Holding fire with an empty magazine starts a reload if reserve rounds
+are available. The crosshair flashes green on a hit. The debug display shows
+render FPS, player position and velocity, view angles in degrees, and live/total
+actor count (player and bots).
+
+The in-game pause menu provides **Resume**, **Settings**, **Main Menu**, and
+**Quit** actions. Settings opened from the pause menu return to the pause menu
+when closed.
+
+ArenaGame optionally loads `ArenaGame.cfg` from its executable directory. The file
+uses simple `key=value` lines; unknown or malformed settings are ignored:
+
+```text
+mouse_sensitivity=0.0025
+invert_mouse_y=false
+telemetry_enabled=true
+start_paused=false
+max_simulation_ticks=8
+```
+
+Telemetry is an optional, versioned file interface owned by ArenaGame. It is
+disabled with `telemetry_enabled=false`; ArenaGame does not link against or
+depend on ArenaCheat.
 
 ## Repository layout
 
-- `apps/ArenaGame` owns the input, rendering, and game loop.
+- `apps/ArenaGame` owns the ArenaGame input, rendering, and game loop.
 - `apps/ArenaCheat` owns the GUI and live-game connection.
 - `libs/gameplay` owns the game rules. The game and development tools compile
   the same sources into separate targets. Private access for the memory reader
@@ -127,12 +162,15 @@ The HUD shows health, magazine rounds, and reserve rounds. Holding fire with an 
 
 ## Implementation
 
-- `arena_world.*` owns arena geometry, actors, weapon state, and hit resolution. The library advances at a fixed 120 Hz and takes a plain `Command` per tick.
+- `ArenaWorld` in `arena_world.*` owns arena geometry, actors, weapon state,
+  and hit resolution. The library advances at a fixed 120 Hz and takes a plain
+  `Command` per tick.
 - `player.*` handles aim, movement, gravity, and axis-separated collision against arena boxes.
 - `weapon.*` handles shot timing, ammunition, and reloads. `entity.*` handles bot patrols, health, and respawn timers.
-- `input.*` buffers raylib input between simulation ticks. `render.*` reads simulation state to draw the arena, camera view, and HUD. `match.cpp` runs the game loop and publishes telemetry. `config.cpp` initializes the window and HUD font.
+- `input.*` buffers raylib input between simulation ticks. `render.*` reads simulation state to draw the arena, camera view, and HUD. `main.cpp` drives both loops.
 
-The `arena_sim` library depends only on the C++ standard library and can be driven by a different process later.
+The `arena_gameplay` library depends only on the C++ standard library and can
+be driven by a different process later.
 
 ## ArenaCheat GUI
 
@@ -145,7 +183,7 @@ succeeds, the GUI displays the player's health, ammunition, position, and view
 angles, as well as the bot count.
 
 The infinite health and ammunition toggles require writable access. They
-display `N/A` when access or a live snapshot is unavailable. Use ArenaGame and
+display `N/A` when access or live state is unavailable. Use ArenaGame and
 ArenaCheat from the same build configuration and source tree. Live access
 depends on OS permissions and the state layout matching between the programs.
 The GUI logs detection transitions and toggle changes to `ArenaCheat.log`.
@@ -156,15 +194,15 @@ ArenaCheat's entry point is in `apps/ArenaCheat/src/main.cpp`. The application
 in `core` coordinates the update and rendering loop. `ApplicationWindow` owns the
 window and font lifetime. `process` discovers and validates ArenaGame, and
 `memory` handles process attachment and data acquisition. `Game` consumes
-snapshots and tracks freshness independently of acquisition status.
+observed state and tracks freshness independently of acquisition status.
 `FeatureManager` runs enabled features, `Menu` draws the Live
 Game view, and `SessionLog` records transitions. See [ArenaCheat resources](apps/ArenaCheat/resources/README.md)
 for the shared font and its runtime location.
 
-### Live snapshots
+### Live state
 
 `Memory` keeps process addresses and handles private. Successful
-reads produce a locally owned snapshot grouped into player, weapon, bot
+reads produce locally owned state grouped into player, weapon, bot
 statistics, and metadata. The steady-clock timestamp records when the reads
 finished. Successful samples advance the sequence within one attachment,
 starting at 1. The underlying reads happen separately while the game runs,
@@ -172,7 +210,7 @@ so fields may reflect different simulation ticks.
 
 The menu reads the latest observation from `Game`. Feature toggles are
 stored in `FeatureManager`. A failed read returns a status with
-no snapshot, and a missing or replaced target clears the prior observation.
+no state, and a missing or replaced target clears the prior observation.
 A successful observation at least one second old is stale. The GUI hides
 stale and unavailable values and disables their controls.
 
