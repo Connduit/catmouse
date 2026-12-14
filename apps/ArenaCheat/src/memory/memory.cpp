@@ -13,9 +13,7 @@ namespace Arena::Cheat
 bool Memory::read(std::uintptr_t remoteAddress, void* dest, std::size_t size) const
 {
     if (size == 0)
-    {
         return true;
-    }
     SIZE_T done = 0;
     return ReadProcessMemory(process_.handle_, reinterpret_cast<LPCVOID>(remoteAddress),
                              dest, size, &done) &&
@@ -25,23 +23,19 @@ bool Memory::read(std::uintptr_t remoteAddress, void* dest, std::size_t size) co
 bool Memory::write(std::uintptr_t remoteAddress, const void* src, std::size_t size) const
 {
     if (size == 0)
-    {
         return true;
-    }
     SIZE_T done = 0;
     return WriteProcessMemory(process_.handle_, reinterpret_cast<LPVOID>(remoteAddress),
                               src, size, &done) &&
            done == size;
 }
 
-// TODO: Reject invalid mask characters and scan in bounded chunks so an unreadable
-// page doesn't hide matches elsewhere. Preserve matches across readable chunk boundaries.
 std::uintptr_t Memory::findSignature(ModuleRange module,
                                      std::span<const std::uint8_t> pattern,
                                      std::string_view mask) const
 {
     if (pattern.empty() || pattern.size() != mask.size() ||
-        module.end <= module.start || 
+        module.end <= module.start ||
         module.end - module.start < pattern.size())
     {
         return 0;
@@ -73,8 +67,6 @@ std::uintptr_t Memory::findSignature(ModuleRange module,
     return 0;
 }
 
-// TODO: Reject null instructions and check for overflow and underflow when
-// computing the displacement address, next instruction, and final address.
 std::optional<std::uintptr_t> Memory::resolveRelativeAddress(
     std::uintptr_t instruction, std::size_t displacementOffset) const
 {
