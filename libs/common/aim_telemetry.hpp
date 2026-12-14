@@ -60,12 +60,7 @@ inline bool publishAimFrames(const std::filesystem::path& path, const std::deque
         out << '\n';
     }
     out.close();
-    std::error_code error;
-    if (out)
-    {
-        std::filesystem::rename(temporary, path, error);
-    }
-    return out && !error;
+    return out && replaceTelemetryFile(temporary, path);
 }
 
 inline bool validAimFrame(const AimFrame& frame)
@@ -124,6 +119,11 @@ inline std::optional<std::vector<AimFrame>> readAimFrames(const std::filesystem:
         {
             return std::nullopt;
         }
+    }
+    std::string extra;
+    if (in >> extra)
+    {
+        return std::nullopt;
     }
     return frames;
 }
