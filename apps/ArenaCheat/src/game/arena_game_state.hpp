@@ -69,7 +69,7 @@ struct ObservationMetadata
 };
 
 // Local state reconstructed from a memory read. This is not ArenaGame's
-// internal Simulation state. It is ArenaCheat's normalized observation of it.
+// internal Simulation state; it is ArenaCheat's normalized observation of it.
 struct ArenaGameState
 {
     PlayerState player;
@@ -83,7 +83,7 @@ enum class ObservationStatus
     NOT_ATTACHED,
     STATE_NOT_FOUND,
     READ_FAILED,
-    OK
+    OK,
 };
 
 struct ObservationResult
