@@ -6,6 +6,7 @@
 
 namespace Arena::Cheat
 {
+
 namespace
 {
 
@@ -18,14 +19,14 @@ bool parseByte(std::string_view token, std::uint8_t& value)
     try
     {
         const auto parsed = std::stoul(std::string(token), nullptr, 16);
-        if (parsed > 0xFF)
+        if (parsed > 0xff)
         {
             return false;
         }
         value = static_cast<std::uint8_t>(parsed);
         return true;
     }
-    catch(...)
+    catch (...)
     {
         return false;
     }
@@ -63,7 +64,7 @@ SignatureConfig SignatureConfig::load(const std::filesystem::path& path)
             {
                 config.displacementOffset = std::stoul(value);
             }
-            catch(...)
+            catch (...)
             {
             }
         }
@@ -81,7 +82,7 @@ SignatureConfig SignatureConfig::load(const std::filesystem::path& path)
             {
                 config.speedMultiplier = std::stof(value);
             }
-            catch(...)
+            catch (...)
             {
             }
         }
@@ -107,10 +108,10 @@ bool SignatureConfig::save(const std::filesystem::path& path) const
         return false;
     }
     file << "signature=" << pattern << '\n';
-    file << "displacementOffset=" << displacementOffset << '\n';
+    file << "displacement_offset=" << displacementOffset << '\n';
     file << "esp_enabled=" << (espEnabled ? "1" : "0") << '\n';
     file << "snaplines=" << (snaplines ? "1" : "0") << '\n';
-    file << "speedMultiplier=" << speedMultiplier << '\n';
+    file << "speed_multiplier=" << speedMultiplier << '\n';
     return static_cast<bool>(file);
 }
 
@@ -119,7 +120,6 @@ bool SignatureConfig::parsePattern(std::string_view value)
     std::istringstream input{std::string(value)};
     std::vector<std::uint8_t> parsedBytes;
     std::string parsedMask;
-    std::string normalized;
     std::string token;
     while (input >> token)
     {
